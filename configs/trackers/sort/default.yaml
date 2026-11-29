@@ -1,0 +1,4 @@
+# SORT, defaults of the official implementation (abewley/sort, sort.py).
+max_age: 1             # frames a track is kept without a detection
+min_hits: 3            # consecutive hits before a track is reported
+iou_threshold: 0.3     # min IoU for a match

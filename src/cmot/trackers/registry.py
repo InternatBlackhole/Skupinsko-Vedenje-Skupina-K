@@ -8,6 +8,8 @@ from cmot.trackers.base import Tracker
 TRACKERS: dict[str, str] = {
     "ocsort": "cmot.trackers.ocsort:OCSort",
     "ours": "cmot.trackers.ours:Ours",
+    "bytetrack": "cmot.trackers.bytetrack:ByteTrack",
+    "sort": "cmot.trackers.sort:SORT",
 }
 
 
