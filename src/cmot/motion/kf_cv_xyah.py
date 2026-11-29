@@ -8,18 +8,42 @@ operations in the same order, so the results are bit-identical:
 
 Unlike SORT / OC-SORT, the noise is not fixed: the position and velocity
 standard deviations are proportional to the box height h.
+
+One filter object serves all tracks: ByteTrack keeps each track's mean and
+covariance and predicts all tracks at once (``multi_predict``). As in
+``kf_cv_xysr``, an interaction model may add a centre acceleration a per track
+as a control input, x = F x + B a: the centre moves by a/2 and its velocity
+changes by a (both states keep the centre at indices 0, 1 and its velocity at
+4, 5). Without controls the prediction is the original one.
 """
 import numpy as np
 import scipy.linalg
 
 
-class KalmanFilterXYAH:
+# Control matrix: centre acceleration -> displacement a/2 and velocity change a (dt = 1).
+_B = np.array(
+    [
+        [0.5, 0],
+        [0, 0.5],
+        [0, 0],
+        [0, 0],
+        [1, 0],
+        [0, 1],
+        [0, 0],
+        [0, 0],
+    ],
+    dtype=np.float64,
+)
+
+
+class KFConstantVelocityXYAH:
     def __init__(self, std_weight_position: float = 1.0 / 20, std_weight_velocity: float = 1.0 / 160):
         ndim, dt = 4, 1.0
         self._motion_mat = np.eye(2 * ndim, 2 * ndim)
         for i in range(ndim):
             self._motion_mat[i, ndim + i] = dt
         self._update_mat = np.eye(ndim, 2 * ndim)
+        self._control_mat = _B
         self._std_weight_position = std_weight_position
         self._std_weight_velocity = std_weight_velocity
 
@@ -54,8 +78,13 @@ class KalmanFilterXYAH:
         covariance = np.linalg.multi_dot((self._update_mat, covariance, self._update_mat.T))
         return mean, covariance + innovation_cov
 
-    def multi_predict(self, mean: np.ndarray, covariance: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-        """Predict ``(N, 8)`` means and ``(N, 8, 8)`` covariances one frame ahead."""
+    def multi_predict(
+        self, mean: np.ndarray, covariance: np.ndarray, controls: list[np.ndarray | None] | None = None
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Predict ``(N, 8)`` means and ``(N, 8, 8)`` covariances one frame ahead.
+
+        ``controls`` holds one ``(2, 1)`` centre acceleration (or ``None``) per track.
+        """
         std_pos = [
             self._std_weight_position * mean[:, 3],
             self._std_weight_position * mean[:, 3],
@@ -71,6 +100,10 @@ class KalmanFilterXYAH:
         sqr = np.square(np.r_[std_pos, std_vel]).T
         motion_cov = np.asarray([np.diag(sqr[i]) for i in range(len(mean))])
         mean = np.dot(mean, self._motion_mat.T)
+        if controls is not None:
+            for i, a in enumerate(controls):
+                if a is not None:
+                    mean[i] = mean[i] + np.dot(self._control_mat, a).ravel()
         left = np.dot(self._motion_mat, covariance).transpose((1, 0, 2))
         covariance = np.dot(left, self._motion_mat.T) + motion_cov
         return mean, covariance
@@ -86,3 +119,13 @@ class KalmanFilterXYAH:
         new_mean = mean + np.dot(innovation, kalman_gain.T)
         new_covariance = covariance - np.linalg.multi_dot((kalman_gain, projected_cov, kalman_gain.T))
         return new_mean, new_covariance
+
+    @staticmethod
+    def centre(mean: np.ndarray) -> np.ndarray:
+        """Box centre ``(cx, cy)`` of a state mean."""
+        return mean[0:2].copy()
+
+    @staticmethod
+    def velocity(mean: np.ndarray) -> np.ndarray:
+        """Centre velocity ``(vcx, vcy)`` of a state mean, pixels per frame."""
+        return mean[4:6].copy()

@@ -4,7 +4,10 @@ Numerically identical to the ``KalmanFilterNew`` predict/update used by the
 official OC-SORT (a filterpy derivative): same operation order, Joseph-form
 covariance update and ``np.linalg.inv`` for the innovation covariance. The ORU
 freeze/unfreeze logic that the official code keeps inside the filter lives in
-``ocsort/oru.py`` instead, so this class stays a plain filter.
+``trackers/ocsort/oru.py`` instead, so this class stays a plain filter. SORT's
+filterpy ``KalmanFilter`` performs the same operations. The optional control
+input ``B u`` is our addition (collective motion); without it this is the
+original predict.
 """
 import numpy as np
 

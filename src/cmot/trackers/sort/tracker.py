@@ -12,45 +12,54 @@ A port of the official ``Sort.update`` (abewley/sort, ``sort.py``). Per frame:
 All detections are used, whatever their score. Reported boxes are the Kalman
 state. The official global id counter is replaced by a per-tracker one, so
 ids restart at 1 for every sequence.
+
+The motion model is pluggable (``cmot.motion``): an interaction model such as
+boids may add an acceleration to every track's prediction as a control input.
+Without one (the default), or with all its weights zero, the outputs match the
+official code exactly.
 """
 import numpy as np
 
+from cmot.motion import build_interaction, build_motion_factory
 from cmot.trackers.base import Tracker
 from cmot.trackers.sort.association import associate
 from cmot.trackers.sort.config import SORTConfig
-from cmot.trackers.sort.kalman import KalmanBoxFilter, bbox_to_z, x_to_bbox
 
 
 class SORTTrack:
-    def __init__(self, bbox: np.ndarray, track_id: int):
-        self.kf = KalmanBoxFilter(bbox)
+    """The official ``KalmanBoxTracker`` with a pluggable motion model."""
+
+    def __init__(self, bbox: np.ndarray, track_id: int, motion_factory):
+        self.motion = motion_factory(bbox[:4])
         self.id = track_id
         self.time_since_update = 0
         self.hits = 0
         self.hit_streak = 0
         self.age = 0
 
-    def predict(self) -> np.ndarray:
-        self.kf.predict()
+    def predict(self, control: np.ndarray | None = None) -> np.ndarray:
+        self.motion.predict(control)
         self.age += 1
         if self.time_since_update > 0:
             self.hit_streak = 0
         self.time_since_update += 1
-        return x_to_bbox(self.kf.x)
+        return self.motion.box()
 
     def update(self, bbox: np.ndarray) -> None:
         self.time_since_update = 0
         self.hits += 1
         self.hit_streak += 1
-        self.kf.update(bbox_to_z(bbox))
+        self.motion.update(self.motion.box_to_measurement(bbox))
 
     def box(self) -> np.ndarray:
-        return x_to_bbox(self.kf.x)
+        return self.motion.box()
 
 
 class SORT(Tracker):
     def __init__(self, cfg: SORTConfig | None = None):
         self.cfg = cfg or SORTConfig()
+        self.motion_factory = build_motion_factory(self.cfg.motion)
+        self.interaction = build_interaction(self.cfg.motion)
         self.reset()
 
     @classmethod
@@ -67,10 +76,13 @@ class SORT(Tracker):
         self.frame_count += 1
         dets = np.asarray(dets, dtype=np.float64).reshape(-1, 5)
 
+        centres = np.array([t.motion.centre() for t in self.tracks]).reshape(-1, 2)
+        velocities = np.array([t.motion.velocity() for t in self.tracks]).reshape(-1, 2)
+        controls = self.interaction.compute_controls(centres, velocities)
         trks = np.zeros((len(self.tracks), 5))
         to_del = []
         for t, track in enumerate(self.tracks):
-            pos = track.predict()
+            pos = track.predict(controls[t])
             trks[t] = [pos[0], pos[1], pos[2], pos[3], 0]
             if np.any(np.isnan(pos)):
                 to_del.append(t)
@@ -82,7 +94,7 @@ class SORT(Tracker):
         for d, t in matched:
             self.tracks[t].update(dets[d, :])
         for d in unmatched_dets:
-            self.tracks.append(SORTTrack(dets[d, :], self._next_id))
+            self.tracks.append(SORTTrack(dets[d, :], self._next_id, self.motion_factory))
             self._next_id += 1
 
         ret = []

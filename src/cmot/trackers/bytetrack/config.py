@@ -1,6 +1,6 @@
 """ByteTrack parameters. Defaults are the official repository's MOT17 evaluation
 defaults (tools/track.py); the remaining values are hard-coded there."""
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 
 
 @dataclass
@@ -15,6 +15,8 @@ class ByteTrackConfig:
     unconfirmed_match_thresh: float = 0.7  # max cost, unconfirmed tracks vs leftover detections
     fuse_score: bool = True             # IoU similarity times detection score (official: not --mot20)
     duplicate_thresh: float = 0.15      # tracked / lost pairs with IoU distance below this are duplicates
+    # Filter (cmot.motion, a batch filter) and its optional interaction model.
+    motion: dict = field(default_factory=lambda: {"name": "kf_cv_xyah"})
 
     @classmethod
     def from_dict(cls, cfg: dict) -> "ByteTrackConfig":

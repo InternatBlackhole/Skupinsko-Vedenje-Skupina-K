@@ -11,4 +11,5 @@ use_byte: false
 use_oru: true
 oru_trajectory: linear
 output_box: observation   # observation (official) | state (motion-model estimate)
-motion: kf_cv_xysr        # configs/trackers/ocsort/motion/<name>.yaml
+motion: kf_cv_xysr        # configs/motion/<name>.yaml
+interaction: none         # configs/interaction/<name>.yaml (none = original OC-SORT)

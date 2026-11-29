@@ -18,14 +18,12 @@ accelerations are computed from the same estimates before any track is
 predicted, so the result does not depend on the order of the tracks.
 
 A second set of weights (``oru_w_*``, zero by default) gives the accelerations
-used by ORU to re-update a re-found track (see ``oru.py``); the neighbourhood
-is the same.
+used by OC-SORT's ORU to re-update a re-found track (see
+``trackers/ocsort/oru.py``); the neighbourhood is the same.
 """
-from typing import Sequence
-
 import numpy as np
 
-from cmot.trackers.ours.motion.base import InteractionModel
+from cmot.motion.base import InteractionModel
 
 
 def _normalise(x: np.ndarray) -> np.ndarray:
@@ -53,21 +51,21 @@ class BoidsInteraction(InteractionModel):
         self.w_alignment = w_alignment                # w_P
         self.oru_weights = (oru_w_attraction, oru_w_repulsion, oru_w_alignment)
 
-    def compute_controls(self, tracks: Sequence) -> list[np.ndarray | None]:
-        return self._controls(tracks, (self.w_attraction, self.w_repulsion, self.w_alignment))
+    def compute_controls(self, centres: np.ndarray, velocities: np.ndarray) -> list[np.ndarray | None]:
+        return self._controls(centres, velocities, (self.w_attraction, self.w_repulsion, self.w_alignment))
 
-    def compute_oru_controls(self, tracks: Sequence) -> list[np.ndarray | None]:
+    def compute_oru_controls(self, centres: np.ndarray, velocities: np.ndarray) -> list[np.ndarray | None]:
         if not any(self.oru_weights):
-            return [None] * len(tracks)
-        return self._controls(tracks, self.oru_weights)
+            return [None] * len(centres)
+        return self._controls(centres, velocities, self.oru_weights)
 
-    def _controls(self, tracks: Sequence, weights: tuple[float, float, float]) -> list[np.ndarray | None]:
-        n = len(tracks)
+    def _controls(self, centres, velocities, weights: tuple[float, float, float]) -> list[np.ndarray | None]:
+        n = len(centres)
         if n < 2:
             return [None] * n
         w_attraction, w_repulsion, w_alignment = weights
-        c = np.array([t.motion.centre() for t in tracks])      # (n, 2)
-        v = np.array([t.motion.velocity() for t in tracks])    # (n, 2)
+        c = np.asarray(centres, dtype=np.float64).reshape(n, 2)
+        v = np.asarray(velocities, dtype=np.float64).reshape(n, 2)
         heading = _normalise(v)
 
         offset = c[None, :, :] - c[:, None, :]                 # offset[i, j] = c_j - c_i

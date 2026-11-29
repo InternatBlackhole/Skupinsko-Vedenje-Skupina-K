@@ -12,11 +12,12 @@ conda activate mot
 Datasets are read from `~/Desktop/Data/<dataset>` (override with `CMOT_DATA_ROOT`).
 
 #### Layout
-- `src/cmot/trackers/<tracker>/` - one self-contained folder per tracker; `ocsort/motion/` holds OC-SORT's motion models (the focus of the experiments)
+- `src/cmot/trackers/<tracker>/` - one folder per tracker (OC-SORT, ByteTrack, SORT), each matching its official implementation
+- `src/cmot/motion/` - motion models shared by all trackers (the focus of the experiments): the Kalman filters and the interaction models (`boids`) that add a collective-motion acceleration to any tracker's prediction
 - `src/cmot/datasets/` - SweetFish, 3D-ZeF (per camera view), AnimalTrack readers
 - `src/cmot/detection/` - YOLO training / export, cached detections, or `gt_oracle` (noisy GT boxes)
 - `src/cmot/evaluation/` - TrackEval (HOTA / MOTA / IDF1)
-- `configs/` - datasets, detectors, trackers, motion models, experiments
+- `configs/` - datasets, detectors, trackers, motion models (`motion/`), interaction models (`interaction/`), experiments
 - `weights/` (gitignored) - `<model>/<dataset>/<run_id>/weights/best.pt`
 - `outputs/` (gitignored) - cached detections, `runs/<dataset>/<split>/<tracker>/<motion>/<run_id>/` plus `index.csv`; nothing is ever overwritten
 

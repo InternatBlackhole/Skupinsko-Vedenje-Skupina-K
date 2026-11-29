@@ -7,7 +7,6 @@ from cmot.trackers.base import Tracker
 # only needed when that tracker is used.
 TRACKERS: dict[str, str] = {
     "ocsort": "cmot.trackers.ocsort:OCSort",
-    "ours": "cmot.trackers.ours:Ours",
     "bytetrack": "cmot.trackers.bytetrack:ByteTrack",
     "sort": "cmot.trackers.sort:SORT",
 }

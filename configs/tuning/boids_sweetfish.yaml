@@ -2,10 +2,10 @@
 # Only tuning data is used: the val_half split stays untouched for the final evaluation.
 settings:
   gt:                       # clean ground-truth boxes, first half of the video
-    experiment: ours_sweetfish_oracle
+    experiment: ocsort_boids_sweetfish_oracle
     overrides: [split=train_half, detections.position_noise=0, detections.size_noise=0, detections.drop_rate=0]
   yolo:                     # YOLO detections on frames 4501-5000, not used to train the detector
-    experiment: ours_sweetfish_yolo
+    experiment: ocsort_boids_sweetfish_yolo
     overrides: [split=det_val, detections.det_id=yolo11s_20261105-195624_18839c98_14934bb]
 objective: HOTA             # averaged over the settings
 base:                       # starting point; each stage keeps the best values of the previous ones

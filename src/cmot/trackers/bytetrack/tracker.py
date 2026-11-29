@@ -15,16 +15,21 @@ A port of the official ``BYTETracker.update`` (FoundationVision/ByteTrack,
        tracked and lost lists are resolved in favour of the older track
 
 Reported boxes are the Kalman state of every confirmed, currently tracked track.
+The motion model is pluggable (``cmot.motion``): an interaction model such as
+boids may add an acceleration to the prediction of every track in step 2, with
+the same tracks as neighbours (confirmed and lost tracks; tracks born in the
+previous frame are not predicted, as in the official code). Without one (the
+default), or with all its weights zero, the outputs match the official code.
 The official tracker scales boxes by the input / image size ratio; here boxes are
 already in image pixels. Its global id counter is replaced by a per-tracker one,
 so ids restart at 1 for every sequence.
 """
 import numpy as np
 
+from cmot.motion import build_batch_motion, build_interaction
 from cmot.trackers.base import Tracker
 from cmot.trackers.bytetrack import matching
 from cmot.trackers.bytetrack.config import ByteTrackConfig
-from cmot.trackers.bytetrack.kalman_filter import KalmanFilterXYAH
 from cmot.trackers.bytetrack.track import STrack, TrackState
 
 
@@ -33,7 +38,8 @@ class ByteTrack(Tracker):
         self.cfg = cfg or ByteTrackConfig()
         self.det_thresh = self.cfg.track_thresh + self.cfg.new_track_margin
         self.max_time_lost = int(self.cfg.frame_rate / 30.0 * self.cfg.track_buffer)
-        self.kalman_filter = KalmanFilterXYAH()
+        self.kalman_filter = build_batch_motion(self.cfg.motion)
+        self.interaction = build_interaction(self.cfg.motion)
         self.reset()
 
     @classmethod
@@ -69,7 +75,10 @@ class ByteTrack(Tracker):
 
         # --- first association: high-score detections --------------------------
         strack_pool = joint_stracks(tracked_stracks, self.lost_stracks)
-        STrack.multi_predict(strack_pool, self.kalman_filter)
+        centres = np.array([self.kalman_filter.centre(t.mean) for t in strack_pool]).reshape(-1, 2)
+        velocities = np.array([self.kalman_filter.velocity(t.mean) for t in strack_pool]).reshape(-1, 2)
+        controls = self.interaction.compute_controls(centres, velocities)
+        STrack.multi_predict(strack_pool, self.kalman_filter, controls)
         dists = matching.iou_distance(strack_pool, detections)
         if cfg.fuse_score:
             dists = matching.fuse_score(dists, detections)

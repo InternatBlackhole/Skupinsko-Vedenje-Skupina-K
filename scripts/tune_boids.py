@@ -1,4 +1,4 @@
-"""Grid-search the boids interaction parameters of our tracker on tuning data.
+"""Grid-search the boids interaction parameters of a tracker (any tracker with an `interaction: boids` experiment) on tuning data.
 
 Each stage of the tuning config is a grid over some parameters; the others keep
 the best values found so far. Every candidate is tracked and evaluated on all
@@ -7,7 +7,7 @@ objective. Results go to outputs/tuning/<config>_<timestamp>/.
 
 Example:
     python scripts/tune_boids.py configs/tuning/boids_sweetfish.yaml --workers 12
-    python scripts/run_tracking.py configs/experiments/ours_sweetfish_yolo.yaml \
+    python scripts/run_tracking.py configs/experiments/ocsort_boids_sweetfish_yolo.yaml \
         detections.det_id=<det_id> tracker.overrides.motion.interaction.w_alignment=0.1 ...
 """
 import argparse

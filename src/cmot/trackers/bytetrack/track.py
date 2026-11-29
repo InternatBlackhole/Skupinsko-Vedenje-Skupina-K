@@ -3,7 +3,7 @@ from enum import IntEnum
 
 import numpy as np
 
-from cmot.trackers.bytetrack.kalman_filter import KalmanFilterXYAH
+from cmot.motion.kf_cv_xyah import KFConstantVelocityXYAH
 
 
 class TrackState(IntEnum):
@@ -18,7 +18,7 @@ class STrack:
 
     def __init__(self, tlwh: np.ndarray, score: float):
         self._tlwh = np.asarray(tlwh, dtype=np.float64)
-        self.kalman_filter: KalmanFilterXYAH | None = None
+        self.kalman_filter: KFConstantVelocityXYAH | None = None
         self.mean: np.ndarray | None = None
         self.covariance: np.ndarray | None = None
         self.is_activated = False
@@ -34,8 +34,10 @@ class STrack:
         return self.frame_id
 
     @staticmethod
-    def multi_predict(stracks: list["STrack"], kalman_filter: KalmanFilterXYAH) -> None:
-        """Predict all tracks one frame ahead; tracks not currently tracked keep a constant height."""
+    def multi_predict(stracks: list["STrack"], kalman_filter: KFConstantVelocityXYAH, controls=None) -> None:
+        """Predict all tracks one frame ahead; tracks not currently tracked keep a constant height.
+
+        ``controls``: optional centre acceleration (or ``None``) per track."""
         if len(stracks) == 0:
             return
         multi_mean = np.asarray([st.mean.copy() for st in stracks])
@@ -43,12 +45,12 @@ class STrack:
         for i, st in enumerate(stracks):
             if st.state != TrackState.Tracked:
                 multi_mean[i][7] = 0
-        multi_mean, multi_covariance = kalman_filter.multi_predict(multi_mean, multi_covariance)
+        multi_mean, multi_covariance = kalman_filter.multi_predict(multi_mean, multi_covariance, controls)
         for st, mean, cov in zip(stracks, multi_mean, multi_covariance):
             st.mean = mean
             st.covariance = cov
 
-    def activate(self, kalman_filter: KalmanFilterXYAH, frame_id: int, track_id: int) -> None:
+    def activate(self, kalman_filter: KFConstantVelocityXYAH, frame_id: int, track_id: int) -> None:
         """Start a new track; it is confirmed at once only on the first frame."""
         self.kalman_filter = kalman_filter
         self.track_id = track_id

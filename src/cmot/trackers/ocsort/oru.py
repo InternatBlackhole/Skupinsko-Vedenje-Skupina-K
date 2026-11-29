@@ -15,13 +15,21 @@ Behaviour mirrors the official ``KalmanFilterNew.freeze/unfreeze``:
   observation is then applied once more by the regular update.
 
 The virtual trajectory is pluggable (``TRAJECTORIES``). The paper uses linear
-interpolation; a collective-motion trajectory can be added here later.
+interpolation. Our addition: if the interaction model gave the track ORU
+controls (accelerations a_j, recorded at every predict) while it was lost, the
+virtual centres are bent by the displacement these accelerations cause,
+
+    d_k = sum_{j=1..k} (k - j + 1/2) a_j          (zero initial velocity, dt = 1)
+    c_k = linear_k + d_k - (k / gap) d_gap        (k = 1..gap, both ends kept)
+
+and the replay predicts apply the same accelerations as control input. Without
+ORU controls (the default) this is exactly the original ORU.
 """
 from typing import Callable
 
 import numpy as np
 
-from cmot.trackers.ocsort.motion.base import MotionModel
+from cmot.motion.base import MotionModel
 
 CXCYWH = tuple[float, float, float, float]
 
@@ -53,6 +61,7 @@ class ObservationCentricReUpdate:
         self.enabled = enabled
         self.trajectory = TRAJECTORIES[trajectory]
         self.history: list[np.ndarray | None] = []  # one measurement (or None) per update call
+        self.controls: list[np.ndarray | None] = []  # ORU control of the predict before each update
         self.observed = False
         self._saved = None  # (motion snapshot, history) taken when the track got lost
 
@@ -84,9 +93,27 @@ class ObservationCentricReUpdate:
         start = self.motion.measurement_to_cxcywh(new_history[index1])
         end = self.motion.measurement_to_cxcywh(new_history[index2])
 
+        # Control of the predict into each gap frame k = 1..gap (history index index1 + k).
+        controls = self.controls[index1 + 1:index2 + 1]
+        bend = _bend(controls)
         for i, (cx, cy, w, h) in enumerate(self.trajectory(start, end, gap)):
+            if bend is not None:
+                cx, cy = cx + bend[i, 0], cy + bend[i, 1]
             virtual = self.motion.cxcywh_to_measurement(cx, cy, w, h)
             self.history.append(virtual)
             self.motion.update(virtual)
             if i != gap - 1:
-                self.motion.predict(guard=False)
+                self.motion.predict(controls[i + 1], guard=False)
+
+
+def _bend(controls: list[np.ndarray | None]) -> np.ndarray | None:
+    """Per gap frame, the displacement caused by the accelerations, pinned to zero at both ends."""
+    if all(c is None for c in controls):
+        return None
+    a = np.array([np.zeros(2) if c is None else np.asarray(c, dtype=np.float64).ravel() for c in controls])
+    gap = len(a)
+    k = np.arange(1, gap + 1)
+    # d_k = sum_{j <= k} (k - j + 1/2) a_j
+    weights = np.clip(k[:, None] - k[None, :] + 0.5, 0, None) * (k[None, :] <= k[:, None])
+    d = weights @ a
+    return d - (k / gap)[:, None] * d[-1]

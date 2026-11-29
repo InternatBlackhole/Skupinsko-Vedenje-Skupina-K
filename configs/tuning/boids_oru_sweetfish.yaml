@@ -4,10 +4,10 @@
 # (no gaps) are replaced by GT boxes with noise and drops. val_half is not used.
 settings:
   gt_noisy:                 # GT boxes, 5% position / size noise, 10% dropped, first half of the video
-    experiment: ours_sweetfish_oracle
+    experiment: ocsort_boids_sweetfish_oracle
     overrides: [split=train_half]
   yolo:                     # YOLO detections on frames 4501-5000, not used to train the detector
-    experiment: ours_sweetfish_yolo
+    experiment: ocsort_boids_sweetfish_yolo
     overrides: [split=det_val, detections.det_id=yolo11s_20261105-195624_18839c98_14934bb]
 objective: HOTA             # averaged over the settings
 base:

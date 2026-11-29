@@ -1,8 +1,13 @@
-"""OC-SORT: Observation-Centric SORT (Cao et al., CVPR 2023, arXiv:2203.14360).
+"""OC-SORT (Cao et al., CVPR 2023, arXiv:2203.14360).
+
+The motion model is pluggable (``cmot.motion``): an interaction model such as
+boids may add an acceleration to every track's Kalman prediction as a control
+input. Association, ORU and OCR are unchanged.
 
 Per frame:
     1. split detections by score (high > det_thresh; low in (low_thresh, det_thresh))
     2. interaction model gives per-track controls; every track predicts with its motion model
+       (and records its ORU control, used if it is re-found after being lost)
     3. stage 1: high dets vs predicted boxes, IoU + OCM direction term
     4. (optional) BYTE: low dets vs remaining predicted boxes, similarity only
     5. stage 3, OCR: remaining high dets vs the *last observations* of remaining tracks
@@ -12,14 +17,15 @@ Per frame:
 
 This is a line-by-line port of the official ``OCSort.update`` (noahcao/OC_SORT),
 restructured so that the motion model and the ORU trajectory are pluggable.
-With the default config its outputs match the official code exactly.
+Without an interaction model (the default), or with all its weights zero, its
+outputs match the official code exactly.
 """
 import numpy as np
 
 from cmot.trackers.base import Tracker
 from cmot.trackers.ocsort.association import SIMILARITY_FUNCS, associate_iou, associate_ocm
 from cmot.trackers.ocsort.config import OCSortConfig
-from cmot.trackers.ocsort.motion import build_interaction, build_motion_factory
+from cmot.motion import build_interaction, build_motion_factory
 from cmot.trackers.ocsort.observations import k_previous_obs
 from cmot.trackers.ocsort.track import OCSortTrack
 
@@ -65,11 +71,14 @@ class OCSort(Tracker):
         dets = dets[scores > cfg.det_thresh]
 
         # --- predict ----------------------------------------------------------
-        controls = self.interaction.compute_controls(self.tracks)
+        centres = np.array([t.motion.centre() for t in self.tracks]).reshape(-1, 2)
+        velocities = np.array([t.motion.velocity() for t in self.tracks]).reshape(-1, 2)
+        controls = self.interaction.compute_controls(centres, velocities)
+        oru_controls = self.interaction.compute_oru_controls(centres, velocities)
         trks = np.zeros((len(self.tracks), 5))
         to_del = []
         for t, track in enumerate(self.tracks):
-            pos = track.predict(controls[t])
+            pos = track.predict(controls[t], oru_controls[t])
             trks[t] = [pos[0], pos[1], pos[2], pos[3], 0]
             if np.any(np.isnan(pos)):
                 to_del.append(t)

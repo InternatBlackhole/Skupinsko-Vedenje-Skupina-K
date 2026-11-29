@@ -9,3 +9,5 @@ second_match_thresh: 0.5       # second round, low-score detections
 unconfirmed_match_thresh: 0.7  # unconfirmed tracks vs leftover detections
 fuse_score: true               # IoU times detection score (official: off with --mot20)
 duplicate_thresh: 0.15         # tracked / lost pairs closer than this IoU distance are duplicates
+motion: kf_cv_xyah             # configs/motion/<name>.yaml
+interaction: none              # configs/interaction/<name>.yaml (none = original ByteTrack)
