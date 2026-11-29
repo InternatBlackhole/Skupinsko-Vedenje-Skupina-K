@@ -1,9 +1,13 @@
 """Maps tracker names (``tracker.name`` in configs) to implementations."""
-from cmot.trackers.base import Tracker
-from cmot.trackers.ocsort import OCSort
+import importlib
 
-TRACKERS: dict[str, type[Tracker]] = {
-    "ocsort": OCSort,
+from cmot.trackers.base import Tracker
+
+# name -> "module:Class"; imported on use, so each tracker's dependencies are
+# only needed when that tracker is used.
+TRACKERS: dict[str, str] = {
+    "ocsort": "cmot.trackers.ocsort:OCSort",
+    "ours": "cmot.trackers.ours:Ours",
 }
 
 
@@ -12,4 +16,5 @@ def build_tracker(cfg: dict) -> Tracker:
     name = cfg.pop("name")
     if name not in TRACKERS:
         raise KeyError(f"Unknown tracker {name!r}; available: {sorted(TRACKERS)}")
-    return TRACKERS[name].from_config(cfg)
+    module, cls = TRACKERS[name].split(":")
+    return getattr(importlib.import_module(module), cls).from_config(cfg)

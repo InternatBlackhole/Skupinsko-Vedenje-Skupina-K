@@ -1,0 +1,22 @@
+# Tuning of the boids interaction model on SweetFish (scripts/tune_boids.py).
+# Only tuning data is used: the val_half split stays untouched for the final evaluation.
+settings:
+  gt:                       # clean ground-truth boxes, first half of the video
+    experiment: ours_sweetfish_oracle
+    overrides: [split=train_half, detections.position_noise=0, detections.size_noise=0, detections.drop_rate=0]
+  yolo:                     # YOLO detections on frames 4501-5000, not used to train the detector
+    experiment: ours_sweetfish_yolo
+    overrides: [split=det_val, detections.det_id=yolo11s_20261105-195624_18839c98_14934bb]
+objective: HOTA             # averaged over the settings
+base:                       # starting point; each stage keeps the best values of the previous ones
+  radius: 300.0
+  fov_deg: 150.0
+  w_attraction: 0.0
+  w_repulsion: 0.0
+  w_alignment: 0.0
+stages:
+  - w_attraction: [0.0, 0.05, 0.1, 0.2, 0.3, 0.5]
+    w_repulsion: [0.0, 0.05, 0.1, 0.2, 0.3, 0.5]
+    w_alignment: [0.0, 0.05, 0.1, 0.2, 0.3, 0.5]
+  - radius: [150.0, 200.0, 300.0, 400.0, 600.0]
+    fov_deg: [90.0, 120.0, 150.0, 180.0]

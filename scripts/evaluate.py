@@ -2,6 +2,7 @@
 
 Example:
     python scripts/evaluate.py outputs/runs/sweetfish/val_half/ocsort/kf_cv_xysr/<run_id>
+    python scripts/evaluate.py <run_dir> --fixed-box-size 100 100   # run saved before the setting existed
 """
 import argparse
 import json
@@ -15,6 +16,8 @@ from cmot.evaluation.trackeval_runner import evaluate_run, prepare_gt
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("run_dir", type=Path)
+    parser.add_argument("--fixed-box-size", type=float, nargs=2, metavar=("W", "H"), default=None,
+                        help="evaluate boxes as WxH around their centre (default: the run's dataset config)")
     args = parser.parse_args()
 
     cfg = load_yaml(args.run_dir / "config.resolved.yaml")
@@ -26,6 +29,7 @@ def main() -> None:
         gt_root,
         {s.name: s.length for s in sequences},
         do_preproc=cfg["dataset"].get("evaluation", {}).get("do_preproc", False),
+        fixed_box_size=args.fixed_box_size or cfg["dataset"].get("evaluation", {}).get("fixed_box_size"),
     )
     (args.run_dir / "metrics" / "summary.json").write_text(json.dumps(metrics, indent=2))
     print(json.dumps(metrics["COMBINED_SEQ"], indent=2))

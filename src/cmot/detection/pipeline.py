@@ -72,13 +72,26 @@ def train_detector(cfg: dict) -> Path:
     return run_dir
 
 
-def export_detections(detector_dir: Path, splits: list[str], weights_file: str = "best.pt") -> list[Path]:
-    """Run a trained detector over dataset splits and cache the detections."""
+def export_detections(
+    detector_dir: Path,
+    splits: list[str],
+    weights_file: str = "best.pt",
+    inference_overrides: dict | None = None,
+) -> list[Path]:
+    """Run a trained detector over dataset splits and cache the detections.
+
+    ``inference_overrides`` replace settings of the detector's ``inference`` config
+    (e.g. ``{"iou": 0.9}``); they are appended to the detection id, so such exports
+    never mix with the default ones.
+    """
     detector_dir = Path(detector_dir)
     cfg = load_yaml(detector_dir / "detector.yaml")
     dataset = build_dataset(cfg["dataset"])
     det_id = f"{_model_stem(cfg)}_{detector_dir.name}"
     infer = dict(cfg.get("inference", {}))
+    if inference_overrides:
+        infer.update(inference_overrides)
+        det_id += "".join(f"_{k}{v}" for k, v in sorted(inference_overrides.items()))
     detector = UltralyticsDetector(str(detector_dir / "weights" / weights_file), **infer)
 
     outputs = []
