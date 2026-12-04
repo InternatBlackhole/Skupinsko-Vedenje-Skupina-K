@@ -1,0 +1,11 @@
+# Persistent turning walker (Gautrais et al. 2012): neighbours set a target turning speed from
+# attraction (k_A d_ij sin beta_ij) and alignment (k_O |v_i| sin gamma_ij); the track turns by it
+# each frame at constant speed (see the report). Works with every filter in configs/motion/.
+name: ptw
+# Tuned with OC-SORT on clean ground-truth boxes of SweetFish train_half (scripts/tune_boids.py,
+# configs/tuning/ptw_sweetfish_train_half.yaml, run outputs/tuning/ptw_sweetfish_train_half_20261129-195326);
+# the test splits were not used.
+radius: 400.0           # r_v, perception radius in pixels
+fov_deg: 90.0           # phi, half-angle of the field of view around the heading
+k_attraction: 2.0e-3    # k_A, radians / (frame * pixel)
+k_alignment: 5.0e-3     # k_O, radians / pixel (times the speed in pixels / frame)

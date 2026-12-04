@@ -1,0 +1,22 @@
+# Tuning of the persistent turning walker with OC-SORT on clean ground-truth boxes of the whole
+# train_half split of SweetFish (scripts/tune_boids.py), the same protocol as for boids.
+# The test splits stay untouched for the final evaluation.
+settings:
+  gt:
+    experiment: ocsort_ptw_sweetfish_oracle
+    overrides: [split=train_half, detections.position_noise=0, detections.size_noise=0, detections.drop_rate=0]
+objective: HOTA
+base:
+  radius: 400.0
+  fov_deg: 90.0
+  k_attraction: 0.0
+  k_alignment: 0.0
+stages:
+  - k_attraction: [0.0, 1.0e-4, 2.0e-4, 5.0e-4, 1.0e-3, 2.0e-3]   # Omega ~ 0.6-11 deg/frame at 100 px
+    k_alignment: [0.0, 0.002, 0.005, 0.01, 0.02, 0.05]          # Omega ~ 1-30 deg/frame at 11 px/frame
+  - radius: [150.0, 200.0, 300.0, 400.0, 600.0]
+    fov_deg: [90.0, 120.0, 135.0, 150.0, 180.0]
+  - k_attraction: [0.0, 1.0e-4, 2.0e-4, 5.0e-4, 1.0e-3, 2.0e-3]
+    k_alignment: [0.0, 0.002, 0.005, 0.01, 0.02, 0.05]
+  - k_attraction: [2.0e-3, 3.0e-3, 5.0e-3, 1.0e-2]   # stage 1 picked the largest value; extend
+    k_alignment: [0.002, 0.005, 0.01]

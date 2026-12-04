@@ -2,22 +2,28 @@
 and interaction models (collective motion), selected from configs/interaction/*.yaml.
 
 * per-track filters (``MOTION_MODELS``, one instance per track): ``kf_cv_xysr``,
-  the constant-velocity filter of SORT and OC-SORT
+  the constant-velocity filter of SORT and OC-SORT, and ``kf_cv_xyscr``, its
+  Hybrid-SORT variant that also tracks the detection confidence
 * batch filters (``BATCH_MOTION_MODELS``, one instance per tracker, predicting all
   tracks at once): ``kf_cv_xyah``, the DeepSORT filter used by ByteTrack
 * interaction models (``INTERACTION_MODELS``): ``none`` (independent tracks, the
-  original trackers) and ``boids``; they give each track a centre acceleration
-  that every filter applies as a control input
+  original trackers), ``boids``, ``zonal`` and ``ptw`` (persistent turning walker);
+  they give each track a centre
+  acceleration that every filter applies as a control input
 
 Each tracker defaults to the filter of its original implementation.
 """
 from cmot.motion.base import InteractionModel, MotionModel, NoInteraction
 from cmot.motion.boids import BoidsInteraction
 from cmot.motion.kf_cv_xyah import KFConstantVelocityXYAH
+from cmot.motion.kf_cv_xyscr import KFConstantVelocityXYSCR
 from cmot.motion.kf_cv_xysr import KFConstantVelocityXYSR
+from cmot.motion.ptw import PersistentTurningWalker
+from cmot.motion.zonal import ZonalInteraction
 
 MOTION_MODELS: dict[str, type[MotionModel]] = {
     "kf_cv_xysr": KFConstantVelocityXYSR,
+    "kf_cv_xyscr": KFConstantVelocityXYSCR,
 }
 
 BATCH_MOTION_MODELS: dict[str, type] = {
@@ -27,6 +33,8 @@ BATCH_MOTION_MODELS: dict[str, type] = {
 INTERACTION_MODELS: dict[str, type[InteractionModel]] = {
     "none": NoInteraction,
     "boids": BoidsInteraction,
+    "zonal": ZonalInteraction,
+    "ptw": PersistentTurningWalker,
 }
 
 
@@ -64,6 +72,6 @@ def build_interaction(cfg: dict) -> InteractionModel:
 
 __all__ = [
     "BATCH_MOTION_MODELS", "INTERACTION_MODELS", "MOTION_MODELS", "BoidsInteraction",
-    "InteractionModel", "KFConstantVelocityXYAH", "KFConstantVelocityXYSR", "MotionModel",
-    "NoInteraction", "build_batch_motion", "build_interaction", "build_motion_factory",
+    "InteractionModel", "KFConstantVelocityXYAH", "KFConstantVelocityXYSCR", "KFConstantVelocityXYSR", "MotionModel",
+    "NoInteraction", "PersistentTurningWalker", "ZonalInteraction", "build_batch_motion", "build_interaction", "build_motion_factory",
 ]

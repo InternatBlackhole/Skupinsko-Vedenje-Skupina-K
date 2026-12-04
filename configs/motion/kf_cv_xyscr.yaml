@@ -1,0 +1,10 @@
+# Constant-velocity Kalman filter on [cx, cy, area, confidence, aspect] (Hybrid-SORT), one per track:
+# OC-SORT's filter with the detection confidence as an extra measured and predicted state.
+name: kf_cv_xyscr
+r_scale_scr: 10.0         # R[2:, 2:] *= ...   (area / confidence / aspect measurement noise)
+p_scale_velocity: 1000.0  # P[5:, 5:] *= ...   (unknown initial velocities)
+p_scale: 10.0             # P *= ...
+q_scale_vc: 0.01          # Q[-1, -1] *= ...   (confidence velocity process noise)
+q_scale_vs: 0.01          # Q[-2, -2] *= ...   (area velocity process noise)
+q_scale_velocity: 0.01    # Q[5:, 5:] *= ...
+aspect_eps: 1.0e-6        # aspect = w / (h + eps)

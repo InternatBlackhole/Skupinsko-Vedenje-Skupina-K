@@ -1,7 +1,7 @@
 """Re-evaluate an existing run directory (e.g. after changing metric settings).
 
 Example:
-    python scripts/evaluate.py outputs/runs/sweetfish/val_half/ocsort/kf_cv_xysr/<run_id>
+    python scripts/evaluate.py outputs/runs/sweetfish/test_half/ocsort/kf_cv_xysr/<run_id>
     python scripts/evaluate.py <run_dir> --fixed-box-size 100 100   # run saved before the setting existed
 """
 import argparse

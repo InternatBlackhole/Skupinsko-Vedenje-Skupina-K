@@ -1,7 +1,7 @@
 # SORT on SweetFish with corrupted ground-truth boxes as detections
 # (no detector yet). Noise / misses make association non-trivial.
 dataset: sweetfish
-split: val_half
+split: test_half
 detections:
   source: gt_oracle
   position_noise: 0.05

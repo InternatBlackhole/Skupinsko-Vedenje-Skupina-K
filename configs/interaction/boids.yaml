@@ -1,13 +1,15 @@
 # Boids acceleration from the neighbouring tracks, applied as a Kalman control input
 # (see the report); works with every filter in configs/motion/.
 name: boids
-# Tuned with OC-SORT on SweetFish tuning data (scripts/tune_boids.py, configs/tuning/boids_sweetfish.yaml,
-# run outputs/tuning/boids_sweetfish_20261109-124713); val_half was not used.
+# Tuned with OC-SORT on clean ground-truth boxes of the whole train_half split (scripts/tune_boids.py,
+# configs/tuning/boids_sweetfish_train_half.yaml, run outputs/tuning/boids_sweetfish_train_half_20261129-184917);
+# test_half was not used. (The earlier tuning on train_half + det_val YOLO chose the same values.)
 radius: 400.0           # r_v, perception radius in pixels
 fov_deg: 90.0           # phi, half-angle of the field of view around the heading
 w_attraction: 0.1       # w_A, pixels / frame^2 (cohesion)
 w_repulsion: 0.0        # w_R (separation)
 w_alignment: 0.0        # w_P (alignment)
+k_nearest: null         # metric neighbourhood (see boids_topological.yaml for the k nearest)
 # Boids weights for OC-SORT's ORU re-update of a re-found track (bent virtual
 # trajectory); zero = the original linear ORU. Ignored by trackers without ORU.
 oru_w_attraction: 0.0

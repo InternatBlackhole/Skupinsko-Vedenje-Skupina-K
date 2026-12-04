@@ -1,8 +1,8 @@
 """Run a trained detector over dataset splits and cache the detections for tracking.
 
 Example:
-    python scripts/export_detections.py weights/yolo11s/sweetfish/<run_id> --splits val_half
-    python scripts/export_detections.py weights/yolo11s/sweetfish/<run_id> --splits val_half --set iou=0.9
+    python scripts/export_detections.py weights/yolo11s/sweetfish/<run_id> --splits test_half
+    python scripts/export_detections.py weights/yolo11s/sweetfish/<run_id> --splits test_half --set iou=0.9
     python scripts/run_tracking.py configs/experiments/ocsort_sweetfish_yolo.yaml detections.det_id=<det_id>
 """
 import argparse

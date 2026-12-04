@@ -1,4 +1,4 @@
-"""Grid-search the boids interaction parameters of a tracker (any tracker with an `interaction: boids` experiment) on tuning data.
+"""Grid-search the interaction-model parameters (boids, zonal, ...) of a tracker (any tracker with an `interaction: boids` experiment) on tuning data.
 
 Each stage of the tuning config is a grid over some parameters; the others keep
 the best values found so far. Every candidate is tracked and evaluated on all
@@ -6,7 +6,7 @@ settings (e.g. GT boxes and YOLO detections), and ranked by the mean of the
 objective. Results go to outputs/tuning/<config>_<timestamp>/.
 
 Example:
-    python scripts/tune_boids.py configs/tuning/boids_sweetfish.yaml --workers 12
+    python scripts/tune_boids.py configs/tuning/boids_sweetfish_train_half.yaml --workers 12
     python scripts/run_tracking.py configs/experiments/ocsort_boids_sweetfish_yolo.yaml \
         detections.det_id=<det_id> tracker.overrides.motion.interaction.w_alignment=0.1 ...
 """
@@ -139,7 +139,7 @@ def main() -> None:
     log.info("Best parameters: %s", best)
     for row in sorted(results, key=lambda r: -r["score"])[:10]:
         log.info("  %.2f  %s", row["score"], {k: row[k] for k in best})
-    zero = next((r for r in results if all(r[k] == v for k, v in baseline.items())), None)
+    zero = next((r for r in results if all(r[k] == v for k, v in baseline.items())), None) if baseline else None
     if zero is not None:
         log.info("All weights zero (= OC-SORT): mean %s %.2f", objective, zero["score"])
     log.info("Results: %s", out_dir)

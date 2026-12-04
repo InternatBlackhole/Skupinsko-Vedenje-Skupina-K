@@ -9,6 +9,7 @@ TRACKERS: dict[str, str] = {
     "ocsort": "cmot.trackers.ocsort:OCSort",
     "bytetrack": "cmot.trackers.bytetrack:ByteTrack",
     "sort": "cmot.trackers.sort:SORT",
+    "hybridsort": "cmot.trackers.hybridsort:HybridSort",
 }
 
 

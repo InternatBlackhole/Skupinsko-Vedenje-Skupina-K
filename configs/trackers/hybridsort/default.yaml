@@ -1,0 +1,18 @@
+# Hybrid-SORT without ReID, with the method's MOT17 settings from the official repository
+# (exps/example/mot/yolox_x_ablation_hybrid_sort.py / yolox_x_mix_det_hybrid_sort.py), as for
+# ByteTrack; the argparse defaults of utils/args.py switch the Hybrid-SORT components off.
+track_thresh: 0.6              # --track_thresh
+low_thresh: 0.1                # lower bound for the BYTE round's low-score detections (hard-coded)
+max_age: 30
+min_hits: 3
+iou_thresh: 0.25               # --iou_thresh (args default 0.3; DanceTrack exps 0.15)
+delta_t: 3                     # --deltat
+inertia: 0.05                  # --inertia, four-corner direction term (args default 0.2)
+asso: Height_Modulated_IoU     # --asso: iou | Height_Modulated_IoU (args default iou)
+use_byte: true                 # --use_byte (args default false)
+tcm_first_step: true           # --TCM_first_step (args default false)
+tcm_first_step_weight: 1.0
+tcm_byte_step: true            # --TCM_byte_step (args default false)
+tcm_byte_step_weight: 1.0
+motion: kf_cv_xyscr            # configs/motion/<name>.yaml
+interaction: none              # configs/interaction/<name>.yaml (none = original Hybrid-SORT)

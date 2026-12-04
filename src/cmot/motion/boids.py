@@ -17,6 +17,10 @@ in pixels per frame^2, which the Kalman filter applies as a control input. All
 accelerations are computed from the same estimates before any track is
 predicted, so the result does not depend on the order of the tracks.
 
+With ``k_nearest`` set, the neighbourhood is topological instead (Ballerini et al.
+2008): the k nearest tracks in the field of view, whatever their distance, and
+``radius`` is not used.
+
 A second set of weights (``oru_w_*``, zero by default) gives the accelerations
 used by OC-SORT's ORU to re-update a re-found track (see
 ``trackers/ocsort/oru.py``); the neighbourhood is the same.
@@ -43,6 +47,7 @@ class BoidsInteraction(InteractionModel):
         oru_w_attraction: float = 0.0,
         oru_w_repulsion: float = 0.0,
         oru_w_alignment: float = 0.0,
+        k_nearest: int | None = None,
     ):
         self.radius = radius                          # r_v, pixels
         self.cos_fov = np.cos(np.deg2rad(fov_deg))    # phi, half-angle from the heading
@@ -50,6 +55,7 @@ class BoidsInteraction(InteractionModel):
         self.w_repulsion = w_repulsion                # w_R
         self.w_alignment = w_alignment                # w_P
         self.oru_weights = (oru_w_attraction, oru_w_repulsion, oru_w_alignment)
+        self.k_nearest = k_nearest                    # topological neighbourhood (None = metric)
 
     def compute_controls(self, centres: np.ndarray, velocities: np.ndarray) -> list[np.ndarray | None]:
         return self._controls(centres, velocities, (self.w_attraction, self.w_repulsion, self.w_alignment))
@@ -72,8 +78,15 @@ class BoidsInteraction(InteractionModel):
         dist = np.linalg.norm(offset, axis=2)
         direction = np.divide(offset, dist[..., None], out=np.zeros_like(offset), where=dist[..., None] > 0)
         in_view = np.einsum("ijk,ik->ij", direction, heading) > self.cos_fov
-        neighbours = (dist <= self.radius) & in_view
-        np.fill_diagonal(neighbours, False)
+        np.fill_diagonal(in_view, False)
+        if self.k_nearest is None:
+            neighbours = (dist <= self.radius) & in_view
+        else:
+            # The k nearest tracks in view; all of them if fewer than k are in view.
+            d_view = np.where(in_view, dist, np.inf)
+            k = min(self.k_nearest, n - 1)
+            kth = np.partition(d_view, k - 1, axis=1)[:, k - 1]
+            neighbours = in_view & (d_view <= kth[:, None])
 
         count = neighbours.sum(axis=1)
         has = count > 0

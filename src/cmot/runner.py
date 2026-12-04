@@ -59,9 +59,12 @@ def run_experiment(cfg: dict) -> Path:
     # interaction model, if any).
     motion_cfg = tracker_cfg.get("motion") or {}
     variant = motion_cfg.get("name") or "default"
-    interaction = (motion_cfg.get("interaction") or {}).get("name", "none")
+    interaction_cfg = motion_cfg.get("interaction") or {}
+    interaction = interaction_cfg.get("name", "none")
     if interaction != "none":
         variant = f"{variant}+{interaction}"
+        if interaction_cfg.get("k_nearest") is not None:  # topological neighbourhood
+            variant = f"{variant}-k{interaction_cfg['k_nearest']}"
 
     run_dir = create_run_dir(cfg, dataset.name, split, tracker_cfg["name"], variant)
     log.info("Run directory: %s", run_dir)

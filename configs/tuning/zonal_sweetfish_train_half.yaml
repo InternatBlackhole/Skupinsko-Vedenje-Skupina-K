@@ -1,0 +1,25 @@
+# Tuning of the zonal interaction model with OC-SORT on the whole tuning half of SweetFish
+# (scripts/tune_boids.py): clean ground-truth boxes on train_half (frames 1-5000), the same
+# length as the test split. The test_half split stays untouched for the final evaluation.
+# The search starts from parameters derived from fish measured on train_half ("G3":
+# no repulsion, orientation within the usual nearest-neighbour range, attraction out to
+# the group extent, a fish-like field of view, a median turn per frame).
+settings:
+  gt:                       # clean ground-truth boxes, first half of the video
+    experiment: ocsort_zonal_sweetfish_oracle
+    overrides: [split=train_half, detections.position_noise=0, detections.size_noise=0, detections.drop_rate=0]
+objective: HOTA
+base:
+  r_repulsion: 0.0
+  r_orientation: 120.0
+  r_attraction: 400.0
+  fov_deg: 135.0
+  max_turn_deg: 3.0
+stages:
+  - max_turn_deg: [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 7.0, 10.0, 15.0]   # 0 = OC-SORT
+    fov_deg: [90.0, 120.0, 135.0, 150.0, 180.0]
+  - r_repulsion: [0.0, 10.0, 20.0, 30.0, 40.0, 50.0]
+    r_orientation: [50.0, 80.0, 120.0, 150.0, 200.0, 250.0, 300.0]
+    r_attraction: [200.0, 300.0, 400.0, 500.0, 600.0]
+  - max_turn_deg: [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 7.0, 10.0, 15.0]
+    fov_deg: [90.0, 120.0, 135.0, 150.0, 180.0]

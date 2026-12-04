@@ -1,8 +1,8 @@
-# ByteTrack on SweetFish val_half with cached YOLO detections.
+# ByteTrack on SweetFish test_half with cached YOLO detections.
 # Pass the id printed by export_detections.py:
 #   python scripts/run_tracking.py configs/experiments/bytetrack_sweetfish_yolo.yaml detections.det_id=<det_id>
 dataset: sweetfish
-split: val_half
+split: test_half
 detections:
   source: cached
   det_id: null
