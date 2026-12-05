@@ -5,6 +5,7 @@ weights/
 # Local-only verification: official OC-SORT reference, its download script, tests
 third_party/
 scripts/fetch_reference.sh
+scripts/viz/
 tests/
 
 # Python

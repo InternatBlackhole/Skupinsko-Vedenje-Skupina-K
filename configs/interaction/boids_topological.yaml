@@ -1,0 +1,13 @@
+# Boids with a topological neighbourhood (Ballerini et al. 2008; lecture L6 slides 3-4): each
+# track interacts with its k nearest tracks in the field of view, whatever their distance, so
+# no radius in pixels is needed. Drives, weights and field of view as in boids.yaml.
+name: boids
+k_nearest: 7            # ~6-7 interaction neighbours observed by Ballerini et al.; not tuned
+radius: 400.0           # not used with k_nearest
+fov_deg: 90.0           # phi, half-angle of the field of view around the heading
+w_attraction: 0.1       # w_A, pixels / frame^2 (cohesion)
+w_repulsion: 0.0        # w_R (separation)
+w_alignment: 0.0        # w_P (alignment)
+oru_w_attraction: 0.0   # ORU re-update weights (OC-SORT only); zero = the original linear ORU
+oru_w_repulsion: 0.0
+oru_w_alignment: 0.0

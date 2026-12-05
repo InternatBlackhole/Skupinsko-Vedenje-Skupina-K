@@ -1,22 +1,19 @@
-"""Motion model interface for OC-SORT.
-
-This is the focal point of the experiments: every motion model (the paper's
-constant-velocity Kalman filter, constant acceleration, collective motion, ...)
-implements ``MotionModel`` and is selected by name from the config. The OC-SORT
-tracker only talks to this interface.
+"""Motion model interfaces shared by all trackers.
 
 Two levels:
 
-* ``MotionModel`` - one instance per track. Owns the state, predicts it forward
-  and corrects it with observations. Works in its own measurement space ``z``
-  (for the paper's model ``z = [cx, cy, area, aspect]``).
-* ``InteractionModel`` - one instance per tracker. Looks at all tracks before the
-  prediction step and returns a per-track control input (e.g. neighbour
-  alignment for collective motion). The default returns no control, which is
-  the original OC-SORT.
+* ``MotionModel`` - one instance per track (SORT, OC-SORT). Owns the state,
+  predicts it forward and corrects it with observations. Works in its own
+  measurement space ``z`` (for ``kf_cv_xysr``: ``z = [cx, cy, area, aspect]``).
+  ByteTrack instead predicts all tracks at once with a batch filter
+  (``kf_cv_xyah.KFConstantVelocityXYAH``).
+* ``InteractionModel`` - one instance per tracker. Before the prediction step it
+  receives the centres and velocities of all tracks and returns a per-track
+  control input, a centre acceleration (e.g. boids). The default returns no
+  control, which is the original tracker.
 """
 from abc import ABC, abstractmethod
-from typing import Any, Sequence
+from typing import Any
 
 import numpy as np
 
@@ -59,6 +56,11 @@ class MotionModel(ABC):
     def box(self) -> np.ndarray:
         """Current state as a box ``[x1, y1, x2, y2]``, shape ``(4,)``."""
 
+    def centre(self) -> np.ndarray:
+        """Box centre ``(cx, cy)`` in pixels (for interaction models)."""
+        x1, y1, x2, y2 = self.box()
+        return np.array([(x1 + x2) / 2.0, (y1 + y2) / 2.0])
+
     def velocity(self) -> np.ndarray:
         """Centre velocity ``(vx, vy)`` in pixels per frame (for interaction models)."""
         raise NotImplementedError
@@ -74,15 +76,23 @@ class MotionModel(ABC):
 
 
 class InteractionModel(ABC):
-    """Scene-level hook that gives each track a control input before prediction."""
+    """Scene-level hook that gives each track a control input before prediction.
+
+    ``centres`` and ``velocities`` are ``(n, 2)`` arrays in pixels and pixels per
+    frame, one row per track, taken from the estimates before any track is predicted.
+    """
 
     @abstractmethod
-    def compute_controls(self, tracks: Sequence[Any]) -> list[np.ndarray | None]:
-        """Return one control per track (``None`` = no control for that track)."""
+    def compute_controls(self, centres: np.ndarray, velocities: np.ndarray) -> list[np.ndarray | None]:
+        """Return one ``(2, 1)`` control per track (``None`` = no control for that track)."""
+
+    def compute_oru_controls(self, centres: np.ndarray, velocities: np.ndarray) -> list[np.ndarray | None]:
+        """Controls a lost track records for OC-SORT's ORU re-update (``None`` = linear ORU)."""
+        return [None] * len(centres)
 
 
 class NoInteraction(InteractionModel):
-    """Independent tracks, as in the original OC-SORT."""
+    """Independent tracks, as in the original trackers."""
 
-    def compute_controls(self, tracks):
-        return [None] * len(tracks)
+    def compute_controls(self, centres, velocities):
+        return [None] * len(centres)

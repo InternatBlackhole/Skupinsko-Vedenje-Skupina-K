@@ -18,6 +18,7 @@ class OCSortConfig:
     # "observation" reports the last associated detection (official default);
     # "state" reports the motion model's estimate instead.
     output_box: str = "observation"
+    # Filter (cmot.motion) and its optional interaction model; without one this is OC-SORT.
     motion: dict = field(default_factory=lambda: {"name": "kf_cv_xysr"})
 
     @classmethod

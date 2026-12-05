@@ -1,6 +1,6 @@
 # YOLO11-s fish detector for SweetFish, fine-tuned from COCO weights.
 # Trained on the first 4500 frames, validated (checkpoint selection) on frames
-# 4501-5000; the tracking split val_half (5001-10000) is never seen.
+# 4501-5000; the tracking split test_half (5001-10000) is never seen.
 name: yolo11s_sweetfish
 framework: ultralytics
 model: yolo11s.pt            # downloaded to weights/pretrained/ on first use

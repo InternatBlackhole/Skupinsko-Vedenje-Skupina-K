@@ -1,0 +1,16 @@
+# Hybrid-SORT on the 3D-ZeF top view (official test split) with cached YOLO detections.
+# Pass the id printed by export_detections.py:
+#   python scripts/run_tracking.py configs/experiments/hybridsort_zef3d_yolo.yaml detections.det_id=<det_id>
+dataset: zef3d
+split: test_T
+detections:
+  source: cached
+  det_id: null
+tracker:
+  name: hybridsort
+  config: default
+  overrides: {}
+runner:
+  skip_empty_frames: false
+  interpolation: null
+evaluate: true

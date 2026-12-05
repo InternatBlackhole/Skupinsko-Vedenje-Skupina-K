@@ -1,0 +1,15 @@
+# Zonal model (Aoki 1982; Couzin et al. 2002, lecture L8 slide 2): repulsion overrides
+# orientation and attraction; the control turns the velocity towards the selected direction
+# by at most max_turn_deg per frame, keeping its speed (see the report). Works with every
+# filter in configs/motion/.
+name: zonal
+# Set by reasoning from the fish measured on train_half (scripts/fit_collective_params.py), not by a
+# parameter search: max turn = median turn per frame (3.0 deg); orientation zone within the usual
+# nearest-neighbour range (NN distance 75th-90th percentile 105-129 px); attraction out to the group extent
+# (90th percentile pair distance 383 px); a fish-like field of view with a blind area behind; no zone of
+# repulsion. (Train_half tuning chose r_o 150, r_a 500, fov 180, max turn 10: configs/tuning/zonal_sweetfish_train_half.yaml.)
+r_repulsion: 0.0        # r_r, pixels (0: no zone of repulsion)
+r_orientation: 120.0    # r_o
+r_attraction: 400.0     # r_a (outer radius of the neighbourhood)
+fov_deg: 135.0          # phi, half-angle of the field of view around the heading
+max_turn_deg: 3.0       # theta, maximal turn per frame (degrees)

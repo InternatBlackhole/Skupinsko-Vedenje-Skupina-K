@@ -1,9 +1,9 @@
-"""A single OC-SORT track (official ``KalmanBoxTracker`` with a pluggable motion model)."""
+"""A single track (official ``KalmanBoxTracker`` with a pluggable motion model)."""
 from typing import Callable
 
 import numpy as np
 
-from cmot.trackers.ocsort.motion.base import MotionModel
+from cmot.motion.base import MotionModel
 from cmot.trackers.ocsort.observations import NO_OBSERVATION, speed_direction
 from cmot.trackers.ocsort.oru import ObservationCentricReUpdate
 
@@ -33,8 +33,9 @@ class OCSortTrack:
         self.observations: dict[int, np.ndarray] = {}  # age -> [x1, y1, x2, y2, score]
         self.velocity: np.ndarray | None = None  # observed direction (dy, dx) used by OCM
 
-    def predict(self, control: np.ndarray | None = None) -> np.ndarray:
+    def predict(self, control: np.ndarray | None = None, oru_control: np.ndarray | None = None) -> np.ndarray:
         self.motion.predict(control)
+        self.oru.controls.append(oru_control)
         self.age += 1
         if self.time_since_update > 0:
             self.hit_streak = 0

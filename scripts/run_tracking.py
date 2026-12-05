@@ -3,7 +3,7 @@
 Example:
     python scripts/run_tracking.py configs/experiments/ocsort_sweetfish_oracle.yaml
     python scripts/run_tracking.py configs/experiments/ocsort_sweetfish_oracle.yaml \
-        split=val_half tracker.overrides.inertia=0.1 detections.drop_rate=0.2
+        split=test_half tracker.overrides.inertia=0.1 detections.drop_rate=0.2
 """
 import argparse
 import logging

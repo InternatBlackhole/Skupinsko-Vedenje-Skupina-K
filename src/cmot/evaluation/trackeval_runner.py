@@ -10,6 +10,7 @@ import numpy as np
 
 from cmot.core.paths import prepared_dir
 from cmot.datasets.base import Sequence
+from cmot.datasets.mot_txt import read_tracks, write_tracks
 
 
 def _import_trackeval():
@@ -36,8 +37,33 @@ def prepare_gt(dataset: str, split: str, sequences: list[Sequence]) -> Path:
     return root
 
 
-def evaluate_run(run_dir: Path, gt_root: Path, seq_lengths: dict[str, int], do_preproc: bool = False) -> dict:
+def _write_fixed_size_tracks(run_dir: Path, size: tuple[float, float]) -> str:
+    """Copy ``tracks/`` to ``tracks_eval/`` with every box resized to ``size`` around its centre."""
+    w, h = size
+    out_dir = run_dir / "tracks_eval"
+    out_dir.mkdir(exist_ok=True)
+    for path in sorted((run_dir / "tracks").glob("*.txt")):
+        rows = read_tracks(path)
+        if len(rows):
+            cx = rows[:, 2] + rows[:, 4] / 2.0
+            cy = rows[:, 3] + rows[:, 5] / 2.0
+            rows = np.column_stack([rows[:, 0], rows[:, 1], cx - w / 2.0, cy - h / 2.0, np.full(len(rows), w), np.full(len(rows), h)])
+        write_tracks(out_dir / path.name, rows)
+    return out_dir.name
+
+
+def evaluate_run(
+    run_dir: Path,
+    gt_root: Path,
+    seq_lengths: dict[str, int],
+    do_preproc: bool = False,
+    fixed_box_size: tuple[float, float] | None = None,
+) -> dict:
     """Evaluate ``run_dir/tracks/*.txt``; writes TrackEval output to ``run_dir/metrics``.
+
+    ``fixed_box_size`` evaluates every predicted box as a ``(w, h)`` box around its
+    centre, for datasets whose ground truth uses one fixed box size (SweetFish:
+    100x100 around an annotated centre point). The raw tracks are left untouched.
 
     Returns ``{"COMBINED_SEQ": {...}, <seq>: {...}}`` with HOTA, DetA, AssA, MOTA,
     IDF1 (percent) and IDSW.
@@ -45,6 +71,7 @@ def evaluate_run(run_dir: Path, gt_root: Path, seq_lengths: dict[str, int], do_p
     trackeval = _import_trackeval()
     run_dir = Path(run_dir)
     (run_dir / "metrics").mkdir(exist_ok=True)
+    tracker_sub_folder = _write_fixed_size_tracks(run_dir, fixed_box_size) if fixed_box_size else "tracks"
 
     eval_cfg = trackeval.Evaluator.get_default_eval_config()
     eval_cfg.update(
@@ -60,7 +87,7 @@ def evaluate_run(run_dir: Path, gt_root: Path, seq_lengths: dict[str, int], do_p
         TRACKERS_FOLDER=str(run_dir.parent),
         OUTPUT_FOLDER=str(run_dir.parent),
         TRACKERS_TO_EVAL=[run_dir.name],
-        TRACKER_SUB_FOLDER="tracks",
+        TRACKER_SUB_FOLDER=tracker_sub_folder,
         OUTPUT_SUB_FOLDER="metrics",
         SEQ_INFO=dict(seq_lengths),
         SKIP_SPLIT_FOL=True,

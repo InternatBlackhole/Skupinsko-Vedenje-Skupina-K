@@ -1,4 +1,4 @@
-"""Runs one experiment: dataset split x detections x tracker (+ motion model) -> run dir + metrics."""
+"""Runs one experiment: dataset split x detections x tracker (+ variant) -> run dir + metrics."""
 import json
 import logging
 import time
@@ -52,12 +52,21 @@ def run_experiment(cfg: dict) -> Path:
     split = cfg["split"]
     dataset = build_dataset(ds_cfg)
     sequences = dataset.sequences(split)
-    det_source = build_detection_source(cfg["detections"], dataset.name, split)
     tracker_cfg = cfg["tracker"]
     tracker = build_tracker(tracker_cfg)
-    motion_name = tracker_cfg.get("motion", {}).get("name", "default")
+    det_source = build_detection_source(cfg["detections"], dataset.name, split)
+    # Run folders are grouped by the tracker's variant: its motion model (plus its
+    # interaction model, if any).
+    motion_cfg = tracker_cfg.get("motion") or {}
+    variant = motion_cfg.get("name") or "default"
+    interaction_cfg = motion_cfg.get("interaction") or {}
+    interaction = interaction_cfg.get("name", "none")
+    if interaction != "none":
+        variant = f"{variant}+{interaction}"
+        if interaction_cfg.get("k_nearest") is not None:  # topological neighbourhood
+            variant = f"{variant}-k{interaction_cfg['k_nearest']}"
 
-    run_dir = create_run_dir(cfg, dataset.name, split, tracker_cfg["name"], motion_name)
+    run_dir = create_run_dir(cfg, dataset.name, split, tracker_cfg["name"], variant)
     log.info("Run directory: %s", run_dir)
 
     runner_cfg = cfg.get("runner", {})
@@ -90,6 +99,7 @@ def run_experiment(cfg: dict) -> Path:
             gt_root,
             {s.name: s.length for s in sequences},
             do_preproc=ds_cfg.get("evaluation", {}).get("do_preproc", False),
+            fixed_box_size=ds_cfg.get("evaluation", {}).get("fixed_box_size"),
         )
         (run_dir / "metrics" / "summary.json").write_text(json.dumps(metrics, indent=2))
         combined = metrics["COMBINED_SEQ"]
@@ -97,7 +107,7 @@ def run_experiment(cfg: dict) -> Path:
                  combined["HOTA"], combined["DetA"], combined["AssA"], combined["MOTA"], combined["IDF1"], combined["IDSW"])
         append_to_index({
             "run_id": run_dir.name, "dataset": dataset.name, "split": split,
-            "tracker": tracker_cfg["name"], "motion": motion_name, "detections": det_source.id,
+            "tracker": tracker_cfg["name"], "motion": variant, "detections": det_source.id,
             **{k: round(v, 3) if isinstance(v, float) else v for k, v in combined.items()},
             "run_dir": str(run_dir),
         })

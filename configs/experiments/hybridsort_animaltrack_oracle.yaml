@@ -1,6 +1,6 @@
-# OC-SORT on 3D-ZeF (both 2D views) with corrupted ground-truth boxes as detections.
-dataset: zef3d
-split: val
+# Hybrid-SORT on AnimalTrack test with corrupted ground-truth boxes as detections.
+dataset: animaltrack
+split: test
 detections:
   source: gt_oracle
   position_noise: 0.05
@@ -9,9 +9,8 @@ detections:
   score: 0.9
   seed: 0
 tracker:
-  name: ocsort
+  name: hybridsort
   config: default
-  motion: kf_cv_xysr
   overrides: {}
 runner:
   skip_empty_frames: false

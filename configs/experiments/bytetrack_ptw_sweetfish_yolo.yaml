@@ -1,0 +1,17 @@
+# ByteTrack with the persistent turning walker on SweetFish test_half with cached YOLO detections.
+# Pass the id printed by export_detections.py:
+#   python scripts/run_tracking.py configs/experiments/bytetrack_ptw_sweetfish_yolo.yaml detections.det_id=<det_id>
+dataset: sweetfish
+split: test_half
+detections:
+  source: cached
+  det_id: null
+tracker:
+  name: bytetrack
+  config: default
+  interaction: ptw
+  overrides: {}
+runner:
+  skip_empty_frames: false
+  interpolation: null
+evaluate: true
