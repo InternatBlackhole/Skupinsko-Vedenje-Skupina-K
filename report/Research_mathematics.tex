@@ -88,7 +88,7 @@ In this work, each track perceives the other tracks within a limited radius and 
 We derive this control from the boids model \cite{reynolds}, which weighs cohesion, separation and alignment, and from the zonal model \cite{aoki,couzin}, in which a fish turns away from, aligns with or moves towards its neighbours depending on their distance.
 As the association is unchanged, the models fit into any SORT-style tracker; we integrate them into SORT \cite{sort}, ByteTrack \cite{bytetrack}, OC-SORT \cite{ocsort} and Hybrid-SORT \cite{hybridsort}, and evaluate them on two fish datasets, SweetFish \cite{sweetfish} and 3D-ZeF \cite{3dzef}, in which many similar-looking individuals swim close together and often occlude one another.
 
-\newpage
+% \newpage
 
 % related work: Mainly done in intro
 
@@ -99,10 +99,14 @@ As the association is unchanged, the models fit into any SORT-style tracker; we 
 % Unmatched detections start new tracks, and tracks that stay unmatched for too long are deleted.
 % We keep the association of OC-SORT unchanged and modify only its motion model.
 
-We follow the \emph{tracking-by-detection} paradigm.
-At every frame $t$, a detector provides a set of boxes, each with centre $(u, v)$, width $w$, height $h$ and a confidence score.
-A SORT-style tracker \cite{sort, bytetrack, ocsort, hybridsort} maintains a set of tracks and, at every frame, predicts the state of each track with a motion model, associates the predictions with the new detections and updates the matched tracks with their detections.
-Unmatched detections start new tracks, and tracks that stay unmatched for too long are deleted.
+% We follow the \emph{tracking-by-detection} paradigm.
+% At every frame $t$, a detector provides a set of boxes, each with centre $(u, v)$, width $w$, height $h$ and a confidence score.
+% A SORT-style tracker \cite{sort, bytetrack, ocsort, hybridsort} maintains a set of tracks and, at every frame, predicts the state of each track with a motion model, associates the predictions with the new detections and updates the matched tracks with their detections.
+% Unmatched detections start new tracks, and tracks that stay unmatched for too long are deleted.
+% We keep the association of each tracker unchanged and modify only its motion model.
+We follow the \emph{tracking-by-detection} paradigm: at every frame $t$, a detector provides boxes, each with centre $(u, v)$, width $w$, height $h$ and a confidence score.
+A SORT-style tracker \cite{sort, bytetrack, ocsort, hybridsort} predicts the state of each track with a motion model, associates the predictions with the new detections and updates the matched tracks.
+Unmatched detections start new tracks, and tracks unmatched for too long are deleted.
 We keep the association of each tracker unchanged and modify only its motion model.
 
 \subsection*{Motion model}
@@ -133,9 +137,11 @@ A detection is observed as $\mathbf{z} = [u, v, s, r]^\top$. The filter alternat
   \label{eq:kf}
 \end{equation}
 where the transition matrix $\mathbf{F}$ adds the velocities to $u$, $v$ and $s$ over one frame, $\mathbf{H}$ selects the first four state entries, and $\mathbf{Q}$ and $\mathbf{R}$ are the process and observation noise covariances.
-The covariance $\mathbf{P}$ expresses the current uncertainty of the state estimate, and the Kalman gain $\mathbf{K}_t$ weighs the prediction against the detection: the more uncertain the prediction is relative to the detection, the closer the update moves the estimate towards the detection.
-When a track has no matching detection, the update is skipped and the prediction is kept as the estimate, $\hat{\mathbf{x}}_{t|t} = \hat{\mathbf{x}}_{t|t-1}$, $\mathbf{P}_{t|t} = \mathbf{P}_{t|t-1}$.
-Each track is therefore predicted independently of all others, and an occluded track continues along a straight line regardless of the group it belongs to.
+% The covariance $\mathbf{P}$ expresses the current uncertainty of the state estimate, and the Kalman gain $\mathbf{K}_t$ weighs the prediction against the detection: the more uncertain the prediction is relative to the detection, the closer the update moves the estimate towards the detection.
+% When a track has no matching detection, the update is skipped and the prediction is kept as the estimate, $\hat{\mathbf{x}}_{t|t} = \hat{\mathbf{x}}_{t|t-1}$, $\mathbf{P}_{t|t} = \mathbf{P}_{t|t-1}$.
+% Each track is therefore predicted independently of all others, and an occluded track continues along a straight line regardless of the group it belongs to.
+The covariance $\mathbf{P}$ is the uncertainty of the estimate, and the gain $\mathbf{K}_t$ weighs the prediction against the detection.
+Without a matching detection the update is skipped and the prediction is kept, so each track is predicted independently of all others and an occluded track continues along a straight line.
 
 % \subsubsection*{Collective motion model (ours; NOTE: perhaps not the final version)}
 % We replace this independent prediction with one in which tracks interact, following the boids model \cite{reynolds, reynolds1999}. For track $i$, let $\mathbf{c}_i = (u_i, v_i)^\top$ and $\dot{\mathbf{c}}_i = (\dot u_i, \dot v_i)^\top$ be the centre and velocity of its estimate $\hat{\mathbf{x}}_{t-1|t-1}$, and $\mathbf{d}_i = \dot{\mathbf{c}}_i / \lVert \dot{\mathbf{c}}_i \rVert$ its heading.
@@ -215,8 +221,9 @@ Track $i$ perceives the other tracks within a radius $r_\mathrm{v}$ and a field 
 % where $\rho_{i,k}$ is the distance from track $i$ to its $k$-th nearest track in $\mathcal{V}_i$, and $\mathcal{N}^{k}_i = \mathcal{V}_i$ if fewer than $k$ tracks are in view.
 % The neighbourhood is then set by a number of neighbours instead of a distance in pixels, so the same $k$ applies to recordings with different image scales and group densities.
 
-The acceleration does not move the track directly but changes its velocity, which then moves its position.
-Over one discrete time step, $\Delta t = 1$ frame, the centre and its velocity then follow the familiar equations of motion,
+% The acceleration does not move the track directly but changes its velocity, which then moves its position.
+% Over one discrete time step, $\Delta t = 1$ frame, the centre and its velocity then follow the familiar equations of motion,
+Over one time step, $\Delta t = 1$ frame, the acceleration changes the velocity and, through it, the centre,
 \begin{equation*}
   \dot{\mathbf{c}}_{i,t} = \dot{\mathbf{c}}_{i,t-1} + \mathbf{a}_i\,\Delta t, \qquad
   \mathbf{c}_{i,t} = \mathbf{c}_{i,t-1} + \dot{\mathbf{c}}_{i,t-1}\,\Delta t + \tfrac{1}{2}\mathbf{a}_i\,\Delta t^2,
@@ -232,12 +239,18 @@ which extends the \textit{predict} step of Equation [\ref{eq:kf}] by:
   \end{bmatrix},
   \label{eq:control}
 \end{equation}
-where $\mathbf{F}\hat{\mathbf{x}}_{t-1|t-1}$ is the unchanged constant-velocity prediction and $\mathbf{B}$ adds the displacement and velocity change caused by $\mathbf{a}_i$ to the centre and its velocity, leaving the area and aspect ratio unaffected.
-The filters of ByteTrack \cite{bytetrack} and Hybrid-SORT \cite{hybridsort} describe the box size differently, by its aspect ratio and height, and by its area, aspect ratio and detection confidence, respectively, but all of them contain the centre and its velocity, so the same control enters each of them with $\mathbf{B}$ acting only on these four entries.
+% where $\mathbf{F}\hat{\mathbf{x}}_{t-1|t-1}$ is the unchanged constant-velocity prediction and $\mathbf{B}$ adds the displacement and velocity change caused by $\mathbf{a}_i$ to the centre and its velocity, leaving the area and aspect ratio unaffected.
+% The filters of ByteTrack \cite{bytetrack} and Hybrid-SORT \cite{hybridsort} describe the box size differently, by its aspect ratio and height, and by its area, aspect ratio and detection confidence, respectively, but all of them contain the centre and its velocity, so the same control enters each of them with $\mathbf{B}$ acting only on these four entries.
+% Without neighbours, $\mathbf{a}_i = \mathbf{0}$ and Equation [\ref{eq:control}] reduces to the constant-velocity model.
+% As $\mathbf{a}_i$ is treated as a known input, it adds no uncertainty, thus the covariance prediction of $\mathbf{P}_{t|t-1}$ and the \textit{update} step of Equation [\ref{eq:kf}] are unchanged.
+% All accelerations are computed from the estimates at $t-1$ before any track is predicted, so the tracks move synchronously.
+% During occlusion, the repeated small accelerations gradually turn the velocity of the track, so its predicted path bends according to its neighbours instead of continuing in a straight line.
+where $\mathbf{F}\hat{\mathbf{x}}_{t-1|t-1}$ is the unchanged constant-velocity prediction and $\mathbf{B}$ adds the displacement and velocity change caused by $\mathbf{a}_i$ to the centre and its velocity, leaving the box size unaffected.
+The filters of ByteTrack \cite{bytetrack} and Hybrid-SORT \cite{hybridsort} describe the box size differently, but all contain the centre and its velocity, so the same control enters each with $\mathbf{B}$ acting on these four entries.
 Without neighbours, $\mathbf{a}_i = \mathbf{0}$ and Equation [\ref{eq:control}] reduces to the constant-velocity model.
-As $\mathbf{a}_i$ is treated as a known input, it adds no uncertainty, thus the covariance prediction of $\mathbf{P}_{t|t-1}$ and the \textit{update} step of Equation [\ref{eq:kf}] are unchanged.
-All accelerations are computed from the estimates at $t-1$ before any track is predicted, so the tracks move synchronously.
-During occlusion, the repeated small accelerations gradually turn the velocity of the track, so its predicted path bends according to its neighbours instead of continuing in a straight line.
+As $\mathbf{a}_i$ is a known input, it adds no uncertainty, so the covariance prediction and the \textit{update} step of Equation [\ref{eq:kf}] are unchanged.
+All accelerations are computed from the estimates at $t-1$ before any track is predicted.
+During occlusion, the repeated small accelerations gradually turn the velocity, so the predicted path bends according to the neighbours instead of continuing in a straight line.
 We obtain $\mathbf{a}_i$ from two models of collective behaviour, the boids model and the zonal model.
 
 \subsubsection*{Boids model}
@@ -248,23 +261,28 @@ We summarise them by their mean position, their mean velocity and a repulsion ve
   \bar{\dot{\mathbf{c}}}_i = \frac{1}{n_i}\sum_{j \in \mathcal{N}_i} \dot{\mathbf{c}}_j, \qquad
   \mathbf{g}_i = \sum_{j \in \mathcal{N}_i} \frac{\mathbf{c}_i - \mathbf{c}_j}{\lVert \mathbf{c}_i - \mathbf{c}_j \rVert^2},
 \end{equation*}
-where each neighbour in $\mathbf{g}_i$ pushes track $i$ away from itself, and closer neighbours push harder.
-From these we obtain three drives: attraction towards the centre of the neighbours (cohesion), repulsion from nearby neighbours (separation) and alignment with their mean velocity,
+% where each neighbour in $\mathbf{g}_i$ pushes track $i$ away from itself, and closer neighbours push harder.
+% From these we obtain three drives: attraction towards the centre of the neighbours (cohesion), repulsion from nearby neighbours (separation) and alignment with their mean velocity,
+where closer neighbours push harder in $\mathbf{g}_i$.
+The three drives are attraction towards the centre of the neighbours (cohesion), repulsion from close neighbours (separation) and alignment with their mean velocity,
 \begin{equation}
   \mathbf{F}_{A,i} = \frac{\bar{\mathbf{c}}_i - \mathbf{c}_i}{\lVert \bar{\mathbf{c}}_i - \mathbf{c}_i \rVert}, \qquad
   \mathbf{F}_{R,i} = \frac{\mathbf{g}_i}{\lVert \mathbf{g}_i \rVert}, \qquad
   \mathbf{F}_{P,i} = \frac{\bar{\dot{\mathbf{c}}}_i - \dot{\mathbf{c}}_i}{\lVert \bar{\dot{\mathbf{c}}}_i - \dot{\mathbf{c}}_i \rVert}.
   \label{eq:drives}
 \end{equation}
-To avoid division by zero, a vector with zero norm is normalised to the zero vector.
-As in the boids model \cite{reynolds1999}, each drive is a steering force that requests an acceleration in its direction.
-Following the intuition of Newton's second law, $\mathbf{a} = \mathbf{F}/m$, so for an agent of unit mass the force is the acceleration, and the weighted sum of the drives gives the acceleration of the track,
+% To avoid division by zero, a vector with zero norm is normalised to the zero vector.
+% As in the boids model \cite{reynolds1999}, each drive is a steering force that requests an acceleration in its direction.
+% Following the intuition of Newton's second law, $\mathbf{a} = \mathbf{F}/m$, so for an agent of unit mass the force is the acceleration, and the weighted sum of the drives gives the acceleration of the track,
+A vector with zero norm is normalised to the zero vector.
+Each drive is a steering force \cite{reynolds1999}; for an agent of unit mass force equals acceleration, so the weighted sum of the drives gives the acceleration of the track,
 \begin{equation}
   \mathbf{a}_i = w_A \mathbf{F}_{A,i} + w_R \mathbf{F}_{R,i} + w_P \mathbf{F}_{P,i},
   \qquad \mathbf{a}_i = \mathbf{0} \text{ if } \mathcal{N}_i = \emptyset.
   \label{eq:accel}
 \end{equation}
-Since the drives are unit vectors, each weight is the change in velocity, in pixels per frame (unit of time), that its drive causes in one frame.
+% Since the drives are unit vectors, each weight is the change in velocity, in pixels per frame (unit of time), that its drive causes in one frame.
+As the drives are unit vectors, each weight is the velocity change in pixels per frame that its drive causes.
 
 \subsubsection*{Zonal model}
 In the zonal model \cite{aoki, couzin}, track $i$ instead divides the tracks in its field of view into three non-overlapping zones by distance, with radii $r_\mathrm{r} < r_\mathrm{o} < r_\mathrm{a}$,
@@ -282,7 +300,8 @@ Each zone gives one direction: away from the tracks in the zone of repulsion, al
   \mathbf{D}_{A,i} = \sum_{j \in \mathcal{Z}^{A}_i} \frac{\mathbf{c}_j - \mathbf{c}_i}{d_{ij}}.
   \label{eq:zonal_drives}
 \end{equation}
-Unlike in the boids model, the directions are not weighted but selected by priority: avoiding a collision overrides everything else, and only if no track is too close does track $i$ align with and move towards the others.
+% Unlike in the boids model, the directions are not weighted but selected by priority: avoiding a collision overrides everything else, and only if no track is too close does track $i$ align with and move towards the others.
+Unlike in the boids model, the directions are selected by priority instead of weighted: avoiding a collision overrides everything else.
 The desired direction of track $i$ is
 \begin{equation}
   \mathbf{D}_i =
@@ -295,8 +314,9 @@ The desired direction of track $i$ is
   \end{cases}
   \label{eq:zonal_select}
 \end{equation}
-The zonal model gives a direction rather than a force: an individual swims at constant speed and turns towards $\mathbf{D}_i$ by at most an angle $\theta$ per time step \cite{couzin}.
-We therefore define the acceleration as the change in velocity that performs this turn within one frame,
+% The zonal model gives a direction rather than a force: an individual swims at constant speed and turns towards $\mathbf{D}_i$ by at most an angle $\theta$ per time step \cite{couzin}.
+% We therefore define the acceleration as the change in velocity that performs this turn within one frame,
+The zonal model gives a direction, not a force: an individual swims at constant speed and turns towards $\mathbf{D}_i$ by at most an angle $\theta$ per step \cite{couzin}, so we define the acceleration as the velocity change that performs this turn within one frame,
 \begin{equation}
   \delta_i = \operatorname{sign}(\alpha_i)\,\min\left(|\alpha_i|, \theta\right), \qquad
   \mathbf{a}_i = \left(\mathbf{R}(\delta_i) - \mathbf{I}\right)\dot{\mathbf{c}}_i, \qquad
@@ -308,10 +328,14 @@ We therefore define the acceleration as the change in velocity that performs thi
   \label{eq:turn}
 \end{equation}
 where $\alpha_i$ is the signed angle from $\dot{\mathbf{c}}_i$ to $\mathbf{D}_i$ and $\mathbf{R}(\delta)$ rotates a vector by $\delta$.
-The acceleration enters the prediction through Equation [\ref{eq:control}], as in the boids model.
+% The acceleration enters the prediction through Equation [\ref{eq:control}], as in the boids model.
+% Since $\dot{\mathbf{c}}_i + \mathbf{a}_i = \mathbf{R}(\delta_i)\,\dot{\mathbf{c}}_i$, the predicted velocity keeps its speed and only its heading changes.
+% Without neighbours, $\mathbf{D}_i = \dot{\mathbf{c}}_i$ and $\mathbf{a}_i = \mathbf{0}$; once the heading points along $\mathbf{D}_i$, the acceleration vanishes as well, so unlike the constant-magnitude boids drives, the model does not keep pushing the velocity estimate.
+% Instead of the three weights of the boids model, the zonal model is set by the zone radii and the maximal turning angle $\theta$.
+The acceleration enters the prediction through Equation [\ref{eq:control}].
 Since $\dot{\mathbf{c}}_i + \mathbf{a}_i = \mathbf{R}(\delta_i)\,\dot{\mathbf{c}}_i$, the predicted velocity keeps its speed and only its heading changes.
-Without neighbours, $\mathbf{D}_i = \dot{\mathbf{c}}_i$ and $\mathbf{a}_i = \mathbf{0}$; once the heading points along $\mathbf{D}_i$, the acceleration vanishes as well, so unlike the constant-magnitude boids drives, the model does not keep pushing the velocity estimate.
-Instead of the three weights of the boids model, the zonal model is set by the zone radii and the maximal turning angle $\theta$.
+Without neighbours, or once the heading points along $\mathbf{D}_i$, $\mathbf{a}_i = \mathbf{0}$, so unlike the constant-magnitude boids drives, the model stops pushing the velocity estimate.
+It is set by the zone radii and the maximal turning angle $\theta$ instead of three weights.
 
 % \subsubsection*{Persistent turning walker}
 % Gautrais et al. \cite{gautrais2012} fitted a model of swimming to recorded trajectories of schooling fish, in which a fish keeps its speed and continuously adjusts its turning speed $\omega_i$ towards a target value $\Omega_i$ set by its neighbours,
@@ -340,22 +364,30 @@ Instead of the three weights of the boids model, the zonal model is set by the z
 % The model is set by the attraction and alignment weights $k_A$ and $k_O$ and the neighbourhood of Equation [\ref{eq:neighbours}].
 
 \subsection*{Trackers}
-We integrate the collective motion models into four SORT-style trackers.
-SORT \cite{sort} matches the predicted boxes to the detections by IoU with the Hungarian algorithm \cite{hungarian} and deletes a track as soon as it misses a detection.
+% We integrate the collective motion models into four SORT-style trackers.
+% SORT \cite{sort} matches the predicted boxes to the detections by IoU with the Hungarian algorithm \cite{hungarian} and deletes a track as soon as it misses a detection.
 %\footnote{\url{https://github.com/abewley/sort}} 
 
-ByteTrack \cite{bytetrack} first matches the predicted boxes to high-confidence detections and then matches the tracks that remain to low-confidence detections, which recovers fish whose detections are uncertain, for example during partial occlusion.
+% ByteTrack \cite{bytetrack} first matches the predicted boxes to high-confidence detections and then matches the tracks that remain to low-confidence detections, which recovers fish whose detections are uncertain, for example during partial occlusion.
 %\footnote{\url{https://github.com/FoundationVision/ByteTrack}} 
 
-OC-SORT \cite{ocsort} adds a motion-direction term to the IoU cost (OCM), a second round that matches unmatched detections to the last observation of each track instead of its prediction (OCR), and a re-update that corrects the state of a lost track once it is found again by replaying the gap along a linear virtual trajectory (ORU).
+% OC-SORT \cite{ocsort} adds a motion-direction term to the IoU cost (OCM), a second round that matches unmatched detections to the last observation of each track instead of its prediction (OCR), and a re-update that corrects the state of a lost track once it is found again by replaying the gap along a linear virtual trajectory (ORU).
 %\footnote{\url{https://github.com/noahcao/OC_SORT}}
 
-Hybrid-SORT \cite{hybridsort} extends OC-SORT with weak cues: it also predicts the detection confidence of each track and uses it in the association cost, estimates the motion direction from all four box corners, and adds a round for low-confidence detections.
+% Hybrid-SORT \cite{hybridsort} extends OC-SORT with weak cues: it also predicts the detection confidence of each track and uses it in the association cost, estimates the motion direction from all four box corners, and adds a round for low-confidence detections.
 %\footnote{\url{https://github.com/ymzis69/HybridSORT}}
 
-The re-update of OC-SORT and Hybrid-SORT replays the gap without our control input, as every replayed frame is already anchored by a virtual observation.
-SORT and ByteTrack report the Kalman estimate as the box of a track, whereas OC-SORT and Hybrid-SORT report its last associated detection.
-In all four trackers, the motion model affects tracking through the predicted boxes used in association.
+% The re-update of OC-SORT and Hybrid-SORT replays the gap without our control input, as every replayed frame is already anchored by a virtual observation.
+% SORT and ByteTrack report the Kalman estimate as the box of a track, whereas OC-SORT and Hybrid-SORT report its last associated detection.
+% In all four trackers, the motion model affects tracking through the predicted boxes used in association.
+We integrate the collective motion models into four SORT-style trackers.
+SORT \cite{sort} matches predicted boxes to detections by IoU with the Hungarian algorithm \cite{hungarian} and deletes a track as soon as it misses a detection.
+ByteTrack \cite{bytetrack} matches the predictions first to high-confidence and then, for the remaining tracks, to low-confidence detections, which recovers fish with uncertain detections, for example during partial occlusion.
+OC-SORT \cite{ocsort} adds a motion-direction term to the IoU cost, a second round that matches to the last observation of a track instead of its prediction, and a re-update that corrects a lost track once it is found again by replaying the gap along a linear virtual trajectory.
+Hybrid-SORT \cite{hybridsort} extends OC-SORT with weak cues: a predicted detection confidence in the association cost, a motion direction from all four box corners, and a round for low-confidence detections.
+The re-update replays the gap without our control input, as every replayed frame is anchored by a virtual observation.
+SORT and ByteTrack report the Kalman estimate as the box of a track, OC-SORT and Hybrid-SORT its last associated detection.
+In all four, the motion model affects tracking only through the predicted boxes used in association.
 
 
 % \subsection*{Data association (OC-SORT)}
@@ -402,39 +434,57 @@ In all four trackers, the motion model affects tracking through the predicted bo
 \subsection*{Datasets}
 We evaluate the collective motion models in all four trackers against their constant-velocity versions on two fish datasets, both recorded from above.
 
-SweetFish \cite{sweetfish} contains top-view recordings of a school of 10 juvenile sweetfish in a shallow tank, where the fish move in an approximately two-dimensional plane.
-Only its training video, with 10{,}000 frames at $2456 \times 2058$ pixels and 30 frames per second, is annotated, with boxes of a fixed size centred on each fish.
-Here we note that the actual video dimensions and FPS differ from those described in the original paper \cite{sweetfish}.
-As no other annotated video is available, we split this video in time: the first 5{,}000 frames form the tuning half, used to train the detector and to choose the parameters of the collective motion models, and the remaining 5{,}000 frames form the test half, on which we report all results.
+% SweetFish \cite{sweetfish} contains top-view recordings of a school of 10 juvenile sweetfish in a shallow tank, where the fish move in an approximately two-dimensional plane.
+% Only its training video, with 10{,}000 frames at $2456 \times 2058$ pixels and 30 frames per second, is annotated, with boxes of a fixed size centred on each fish.
+% Here we note that the actual video dimensions and FPS differ from those described in the original paper \cite{sweetfish}.
+% As no other annotated video is available, we split this video in time: the first 5{,}000 frames form the tuning half, used to train the detector and to choose the parameters of the collective motion models, and the remaining 5{,}000 frames form the test half, on which we report all results.
+SweetFish \cite{sweetfish} contains top-view recordings of 10 juvenile sweetfish in a shallow tank, where the fish move in an approximately two-dimensional plane.
+Only its training video is annotated, with fixed-size boxes centred on each fish; it has 10{,}000 frames at $2456 \times 2058$ pixels and 30 frames per second, a resolution and frame rate that differ from those given in the original paper \cite{sweetfish}.
+As no other annotated video is available, we split it in time: the first 5{,}000 frames form the tuning half, used to train the detector and to choose the parameters of the collective motion models, and the remaining 5{,}000 frames form the test half, on which we report all results.
 
-3D-ZeF \cite{3dzef} contains eight sequences with 1 to 10 zebrafish in an aquarium, each recorded simultaneously by a top and a front camera at $2704 \times 1520$ pixels and 60 frames per second, with boxes fitted to each fish.
-We use only the top view, which, as in SweetFish, shows the fish from above, and follow the official split: sequences 01--02 for training, 03--04 for validation and 05--08, with 1, 2, 5 and 10 fish for testing.
+% 3D-ZeF \cite{3dzef} contains eight sequences with 1 to 10 zebrafish in an aquarium, each recorded simultaneously by a top and a front camera at $2704 \times 1520$ pixels and 60 frames per second, with boxes fitted to each fish.
+% We use only the top view, which, as in SweetFish, shows the fish from above, and follow the official split: sequences 01--02 for training, 03--04 for validation and 05--08, with 1, 2, 5 and 10 fish for testing.
+3D-ZeF \cite{3dzef} contains eight sequences with 1 to 10 zebrafish, each recorded by a top and a front camera at $2704 \times 1520$ pixels and 60 frames per second, with boxes fitted to each fish.
+We use only the top view and the official split: sequences 01--02 for training, 03--04 for validation and 05--08, with 1, 2, 5 and 10 fish, for testing.
 
 \subsection*{Evaluation metrics}
-We evaluate all experiments with TrackEval \cite{trackeval} and report the standard MOT metrics \cite{mot_metrics}.
-As our motion model only changes the predictions used for association, we focus on HOTA \cite{hota}, which combines the detection accuracy (DetA) and the association accuracy (AssA) by their geometric mean, together with the association measures AssA, IDF1 \cite{idf1}, the F1 score of detections assigned to the correct identity, and the number of identity switches (IDSW). 
-For completeness, we also report DetA and MOTA \cite{clear}, which combines false negatives, false positives and identity switches.
+% We evaluate all experiments with TrackEval \cite{trackeval} and report the standard MOT metrics \cite{mot_metrics}.
+% As our motion model only changes the predictions used for association, we focus on HOTA \cite{hota}, which combines the detection accuracy (DetA) and the association accuracy (AssA) by their geometric mean, together with the association measures AssA, IDF1 \cite{idf1}, the F1 score of detections assigned to the correct identity, and the number of identity switches (IDSW). 
+% For completeness, we also report DetA and MOTA \cite{clear}, which combines false negatives, false positives and identity switches.
+We evaluate with TrackEval \cite{trackeval} and the standard MOT metrics \cite{mot_metrics}.
+As the motion model changes only the predictions used for association, we focus on HOTA \cite{hota}, the geometric mean of the detection accuracy (DetA) and association accuracy (AssA), together with AssA, IDF1 \cite{idf1} and the number of identity switches (IDSW).
+For completeness, we also report DetA and MOTA \cite{clear}.
 
 \subsection*{Implementation details}
-On both datasets, we fine-tune a YOLO11s detector \cite{yolov11}, pre-trained on COCO \cite{coco}, to detect a single fish class, using every fifth frame of the training data at an input size of 1280 pixels.
-On SweetFish, the detector is trained on the first 4{,}500 frames of the tuning half and the checkpoint is selected on its last 500 frames; on 3D-ZeF, it is trained on sequences 01--02 and selected on 03--04.
+% On both datasets, we fine-tune a YOLO11s detector \cite{yolov11}, pre-trained on COCO \cite{coco}, to detect a single fish class, using every fifth frame of the training data at an input size of 1280 pixels.
+% On SweetFish, the detector is trained on the first 4{,}500 frames of the tuning half and the checkpoint is selected on its last 500 frames; on 3D-ZeF, it is trained on sequences 01--02 and selected on 03--04.
+% The detections are computed once and shared by all trackers, so differences between runs come from tracking alone.
+On both datasets, we fine-tune a YOLO11s detector \cite{yolov11}, pre-trained on COCO \cite{coco}, to detect a single fish class, using every fifth training frame at an input size of 1280 pixels.
+On SweetFish it is trained on the first 4{,}500 frames of the tuning half and selected on the last 500; on 3D-ZeF it is trained on sequences 01--02 and selected on 03--04.
 The detections are computed once and shared by all trackers, so differences between runs come from tracking alone.
 % To also evaluate the motion models independently of detection errors, we additionally run every tracker on the ground-truth boxes of the test data.
 %\footnote{\url{https://github.com/ultralytics/ultralytics}}
 
 
 %\subsection*{Parameters}
-The trackers use the default parameters of their official implementations, which for ByteTrack and Hybrid-SORT are those used for MOT17 \cite{motchallenge}.
+% The trackers use the default parameters of their official implementations, which for ByteTrack and Hybrid-SORT are those used for MOT17 \cite{motchallenge}.
 
-The parameters of the collective motion models are chosen on the tuning half of SweetFish only, and are then used unchanged in all four trackers and on both datasets.
+% The parameters of the collective motion models are chosen on the tuning half of SweetFish only, and are then used unchanged in all four trackers and on both datasets.
+The trackers use the default parameters of their official implementations (for ByteTrack and Hybrid-SORT, those used for MOT17 \cite{motchallenge}).
+The parameters of the collective motion models are chosen on the SweetFish tuning half only and used unchanged in all four trackers and on both datasets.
 
 \section*{Results}
-As seen in Table~\ref{tab:results}, on SweetFish, the boids model improves HOTA in all four trackers, by 2.0 (SORT), 6.4 (ByteTrack), 4.1 (OC-SORT) and 2.3 (Hybrid-SORT) points.
-The gain comes from association: AssA and IDF1 rise in all four trackers, while DetA and MOTA change by less than 0.4 points, as the motion model changes which detections are assigned to a track rather than which objects are detected.
+% As seen in Table~\ref{tab:results}, on SweetFish, the boids model improves HOTA in all four trackers, by 2.0 (SORT), 6.4 (ByteTrack), 4.1 (OC-SORT) and 2.3 (Hybrid-SORT) points.
+% The gain comes from association: AssA and IDF1 rise in all four trackers, while DetA and MOTA change by less than 0.4 points, as the motion model changes which detections are assigned to a track rather than which objects are detected.
+% The zonal model improves HOTA only in ByteTrack, by 4.1 points, but yields the fewest identity switches in SORT, ByteTrack and OC-SORT.
+On SweetFish (Table~\ref{tab:results}), the boids model improves HOTA in all four trackers, by 2.0 (SORT), 6.4 (ByteTrack), 4.1 (OC-SORT) and 2.3 (Hybrid-SORT) points.
+The gain comes from association: AssA and IDF1 rise in all four trackers, while DetA and MOTA change by less than 0.4 points, since the motion model changes which detections a track receives, not which objects are detected.
 The zonal model improves HOTA only in ByteTrack, by 4.1 points, but yields the fewest identity switches in SORT, ByteTrack and OC-SORT.
 
+% On 3D-ZeF, neither model changes the HOTA of SORT, ByteTrack or OC-SORT by more than 0.3 points, while both lower that of Hybrid-SORT, by 2.2 (boids) and 1.2 (zonal) points.
+% The detection accuracy is lower than on SweetFish for all trackers, as the detector is evaluated on the fitted boxes of a different cohort of smaller fish.
 On 3D-ZeF, neither model changes the HOTA of SORT, ByteTrack or OC-SORT by more than 0.3 points, while both lower that of Hybrid-SORT, by 2.2 (boids) and 1.2 (zonal) points.
-The detection accuracy is lower than on SweetFish for all trackers, as the detector is evaluated on the fitted boxes of a different cohort of smaller fish.
+DetA is lower than on SweetFish for all trackers, as the detector is evaluated on the fitted boxes of a different cohort of smaller fish.
 
 \begin{table}[t]
 \centering
@@ -477,15 +527,22 @@ Tracker & Motion & HOTA & DetA & AssA & MOTA & IDF1 & IDSW & HOTA & DetA & AssA 
 \begin{figure}[t]
 \centering
 \includegraphics{figures/predictions.pdf}
-\caption{Simulated occlusions on the SweetFish test half (ground-truth boxes, OC-SORT). (A) Example, shown on the last frame of the gap; dashed: path before the gap, square: last detection, dots: positions at the end of the gap. (B) Mean distance between the predicted and the true centre over all 3{,}837 simulated occlusions. (C, D) Paths of the tracks of two fish that pass within 14 pixels of each other, over 30 frames, with constant velocity (C) and boids (D); colours denote tracks, dots their final positions.}
+% \caption{Simulated occlusions on the SweetFish test half (ground-truth boxes, OC-SORT). (A) Example, shown on the last frame of the gap; dashed: path before the gap, square: last detection, dots: positions at the end of the gap. (B) Mean distance between the predicted and the true centre over all 3{,}837 simulated occlusions. (C, D) Paths of the tracks of two fish that pass within 14 pixels of each other, over 30 frames, with constant velocity (C) and boids (D); colours denote tracks, dots their final positions.}
+\caption{Simulated occlusions on the SweetFish test half (ground-truth boxes, OC-SORT). (A) Example on the last frame of the gap; dashed: path before the gap, square: last detection, dots: final positions. (B) Mean distance between the predicted and the true centre over all 3{,}837 simulated occlusions. (C, D) Tracks of two fish passing within 14 pixels of each other over 30 frames, with constant velocity (C) and boids (D); colours denote tracks, dots their final positions.}
 \label{fig:predictions}
 \end{figure}
 
-To find where the gains in Table~\ref{tab:results} come from, we tested the motion models in a simulated setting: on the SweetFish test half, we removed the ground-truth boxes of one fish for 30 frames while the other fish remained visible, so that its track was carried by the motion model alone, and repeated this for every fish along the video.
-The collective models bend the predicted path of the lost track according to its neighbours (Fig.~\ref{fig:predictions}A), but on average only the zonal model predicts the occluded fish more accurately than constant velocity, and only after about ten frames (Fig.~\ref{fig:predictions}B).
-As most gaps in our tracking runs last only one or two frames, better predictions through long occlusions do not explain the gains.
-Instead, we identified that most identity switches occur when two fish pass close to each other, where the assignment is nearly a tie.
-The acceleration, applied at every frame, shifts the predictions by a small but systematic amount, and this decides such ties: when two fish meet, the boids predictions keep each track on its own fish, whereas with constant velocity the two tracks switch identities (Fig.~\ref{fig:predictions}C,D).
+% To find where the gains in Table~\ref{tab:results} come from, we tested the motion models in a simulated setting: on the SweetFish test half, we removed the ground-truth boxes of one fish for 30 frames while the other fish remained visible, so that its track was carried by the motion model alone, and repeated this for every fish along the video.
+% The collective models bend the predicted path of the lost track according to its neighbours (Fig.~\ref{fig:predictions}A), but on average only the zonal model predicts the occluded fish more accurately than constant velocity, and only after about ten frames (Fig.~\ref{fig:predictions}B).
+% As most gaps in our tracking runs last only one or two frames, better predictions through long occlusions do not explain the gains.
+% Instead, we identified that most identity switches occur when two fish pass close to each other, where the assignment is nearly a tie.
+% The acceleration, applied at every frame, shifts the predictions by a small but systematic amount, and this decides such ties: when two fish meet, the boids predictions keep each track on its own fish, whereas with constant velocity the two tracks switch identities (Fig.~\ref{fig:predictions}C,D).
+% As these events are few, the gains are fragile, and a random acceleration of the same magnitude changes HOTA by a comparable amount.
+To find where the gains in Table~\ref{tab:results} come from, we simulated occlusions on the SweetFish test half: we removed the ground-truth boxes of one fish for 30 frames while the others stayed visible, so its track was carried by the motion model alone, and repeated this for every fish along the video.
+The collective models bend the predicted path of the lost track according to its neighbours (Fig.~\ref{fig:predictions}A), but on average only the zonal model beats constant velocity, and only after about ten frames (Fig.~\ref{fig:predictions}B).
+Since most gaps in our tracking runs last one or two frames, better predictions through long occlusions do not explain the gains.
+Instead, most identity switches occur when two fish pass close to each other and the assignment is nearly a tie.
+The acceleration, applied at every frame, shifts the predictions by a small but systematic amount that decides such ties: when two fish meet, the boids predictions keep each track on its own fish, whereas with constant velocity the tracks switch identities (Fig.~\ref{fig:predictions}C,D).
 As these events are few, the gains are fragile, and a random acceleration of the same magnitude changes HOTA by a comparable amount.
 
 The benefit also depends strongly on the parameters, settings that turn or accelerate tracks strongly improved tracking on the tuning half but made it worse on the test half, and only gentle settings helped on unseen data.
